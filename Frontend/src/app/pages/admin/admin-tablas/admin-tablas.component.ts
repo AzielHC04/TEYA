@@ -22,12 +22,14 @@ export class AdminTablasComponent implements OnInit {
   mensajeError: string = '';
 
   // Control del Modal de Edición Completa
-  productoEditando: Product | null = null;
+  productoEditando: any = null;
   
   // Campos del formulario en el Modal
   editNombre: string = '';
   editCategoria: string = 'Microorganismos';
   editDescripcion: string = '';
+  editDosisUso: string = '';
+  editComposicionGarantizada: string = '';
   editPrecio: number = 0;
   
   editTieneDescuento: boolean = false;
@@ -62,7 +64,6 @@ export class AdminTablasComponent implements OnInit {
     });
   }
 
-  // --- Lógica del Filtro por Categorías ---
   private normalizarTexto(texto: string): string {
     if (!texto) return '';
     return texto
@@ -85,7 +86,6 @@ export class AdminTablasComponent implements OnInit {
     }
   }
 
-  // Cálculo en tiempo real del precio final con descuento dentro del modal
   get precioFinalEdit(): number {
     if (!this.editPrecio) return 0;
     if (this.editTieneDescuento && this.editPorcentajeDescuento > 0) {
@@ -96,14 +96,15 @@ export class AdminTablasComponent implements OnInit {
   }
 
   // Abrir modal y cargar los datos actuales del producto
-  abrirModalEditar(producto: Product): void {
+  abrirModalEditar(producto: any): void {
     this.productoEditando = producto;
     this.editNombre = producto.nombre;
     this.editCategoria = producto.categoria || 'Microorganismos';
     this.editDescripcion = producto.descripcion || '';
+    this.editDosisUso = producto.dosisUso || '';
+    this.editComposicionGarantizada = producto.composicionGarantizada || '';
     this.editPrecio = producto.precioAnterior ? producto.precioAnterior : producto.precio;
     
-    // Detectar si ya tenía descuento guardado
     if (producto.descuento) {
       this.editTieneDescuento = true;
       const numDesc = parseInt(producto.descuento.replace('% OFF', '').trim());
@@ -119,7 +120,7 @@ export class AdminTablasComponent implements OnInit {
     this.editUltimoAgregado = producto.ultimoAgregado;
 
     this.archivoImagen = null;
-    this.vistaPrevia = producto.imagen; // Mostrar la imagen actual por defecto
+    this.vistaPrevia = producto.imagen;
   }
 
   cerrarModal(): void {
@@ -147,6 +148,8 @@ export class AdminTablasComponent implements OnInit {
     formData.append('nombre', this.editNombre);
     formData.append('categoria', this.editCategoria);
     formData.append('descripcion', this.editDescripcion);
+    formData.append('dosisUso', this.editDosisUso);
+    formData.append('composicionGarantizada', this.editComposicionGarantizada);
 
     if (this.editTieneDescuento && this.editPorcentajeDescuento > 0) {
       formData.append('precio', this.precioFinalEdit.toString());
@@ -154,7 +157,7 @@ export class AdminTablasComponent implements OnInit {
       formData.append('descuento', `${this.editPorcentajeDescuento}% OFF`);
     } else {
       formData.append('precio', this.editPrecio.toString());
-      formData.append('precioAnterior', ''); // Limpiar si no hay descuento
+      formData.append('precioAnterior', '');
       formData.append('descuento', '');
     }
 
@@ -163,13 +166,12 @@ export class AdminTablasComponent implements OnInit {
     formData.append('masComprado', this.editMasComprado.toString());
     formData.append('ultimoAgregado', this.editUltimoAgregado.toString());
 
-    // Solo adjuntar si el usuario seleccionó una nueva imagen
     if (this.archivoImagen) {
       formData.append('file', this.archivoImagen);
     }
 
     this.productService.actualizarProducto(this.productoEditando.id, formData).subscribe({
-      next: (res: any) => {
+      next: () => {
         this.mensajeExito = '¡Producto actualizado correctamente!';
         this.cerrarModal();
         this.cargarProductos();

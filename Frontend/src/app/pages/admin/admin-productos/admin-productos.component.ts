@@ -13,10 +13,12 @@ import { ProductService } from '../../../core/service/product.service';
 export class AdminProductosComponent {
   private productService = inject(ProductService);
 
-  // Modelo del formulario (categoría inicial actualizada)
+  // Modelo del formulario
   nombre: string = '';
   categoria: string = 'Microorganismos';
   descripcion: string = '';
+  dosisUso: string = '';
+  composicionGarantizada: string = '';
   precio: number | null = null;
   
   // Descuento
@@ -37,7 +39,6 @@ export class AdminProductosComponent {
   mensajeError: string = '';
   cargando: boolean = false;
 
-  // Cálculo en tiempo real del precio final con descuento
   get precioFinal(): number {
     if (!this.precio) return 0;
     if (this.tieneDescuento && this.porcentajeDescuento > 0) {
@@ -73,6 +74,8 @@ export class AdminProductosComponent {
     formData.append('nombre', this.nombre);
     formData.append('categoria', this.categoria);
     formData.append('descripcion', this.descripcion);
+    formData.append('dosisUso', this.dosisUso);
+    formData.append('composicionGarantizada', this.composicionGarantizada);
     
     if (this.tieneDescuento && this.porcentajeDescuento > 0) {
       formData.append('precio', this.precioFinal.toString());
@@ -109,6 +112,8 @@ export class AdminProductosComponent {
     this.nombre = '';
     this.categoria = 'Microorganismos';
     this.descripcion = '';
+    this.dosisUso = '';
+    this.composicionGarantizada = '';
     this.precio = null;
     this.tieneDescuento = false;
     this.porcentajeDescuento = 0;

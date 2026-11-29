@@ -167,6 +167,49 @@
   margin: 16px 0;
 }
 
+/* PESTAÑAS DE FICHA TÉCNICA */
+.ficha-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1.5px solid #e2e8f0;
+  padding-bottom: 10px;
+}
+
+.tab-btn {
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  padding: 7px 14px;
+  border-radius: 50px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tab-btn:hover {
+  border-color: #16a34a;
+  color: #15803d;
+  background: #f0fdf4;
+}
+
+.tab-btn.active {
+  background: #16a34a;
+  color: #ffffff;
+  border-color: #16a34a;
+  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.25);
+}
+
+.tab-contenido {
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  border-radius: 12px;
+  padding: 14px 16px;
+  min-height: 110px;
+}
+
 .descripcion-seccion h3 {
   font-size: 15px;
   color: #334155;
@@ -182,11 +225,13 @@
   max-height: 165px;
   overflow-y: auto;
   padding-right: 4px;
+  white-space: pre-line;
 }
 
 .descripcion-texto::-webkit-scrollbar {
   width: 4px;
 }
+
 .descripcion-texto::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 4px;

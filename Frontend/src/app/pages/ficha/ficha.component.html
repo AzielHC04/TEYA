@@ -38,11 +38,49 @@
 
         <div class="separador"></div>
 
+        <!-- PESTAÑAS TÉCNICAS DEL PRODUCTO -->
         <div class="descripcion-seccion">
-          <h3>Descripción del producto</h3>
-          <p class="descripcion-texto">
-            {{ producto.descripcion || 'Este producto no cuenta con una descripción detallada por el momento.' }}
-          </p>
+          <div class="ficha-tabs">
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="tabActiva === 'descripcion'"
+              (click)="seleccionarTab('descripcion')">
+              Breve descripción
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="tabActiva === 'dosis'"
+              (click)="seleccionarTab('dosis')">
+              Dosis y formas de uso
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="tabActiva === 'composicion'"
+              (click)="seleccionarTab('composicion')">
+              Composición garantizada
+            </button>
+          </div>
+
+          <div class="tab-contenido">
+            @if (tabActiva === 'descripcion') {
+              <p class="descripcion-texto">
+                {{ producto.descripcion || 'Este producto no cuenta con una descripción registrada por el momento.' }}
+              </p>
+            }
+            @if (tabActiva === 'dosis') {
+              <p class="descripcion-texto">
+                {{ producto.dosisUso || 'Consulta la etiqueta del envase o contacta a nuestro equipo técnico para conocer la dosis recomendada.' }}
+              </p>
+            }
+            @if (tabActiva === 'composicion') {
+              <p class="descripcion-texto">
+                {{ producto.composicionGarantizada || 'Información de composición garantizada pendiente de captura.' }}
+              </p>
+            }
+          </div>
         </div>
 
         <div class="separador"></div>

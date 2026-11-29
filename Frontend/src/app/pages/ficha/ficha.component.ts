@@ -25,6 +25,9 @@ export class FichaComponent implements OnInit {
   errorCarga: boolean = false;
   cantidadSeleccionada: number = 1;
 
+  // Controla la pestaña técnica activa
+  tabActiva: 'descripcion' | 'dosis' | 'composicion' = 'descripcion';
+
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
@@ -47,6 +50,10 @@ export class FichaComponent implements OnInit {
         this.errorCarga = true;
       }
     });
+  }
+
+  seleccionarTab(tab: 'descripcion' | 'dosis' | 'composicion'): void {
+    this.tabActiva = tab;
   }
 
   obtenerClaseCategoria(categoria: string): string {

@@ -53,6 +53,8 @@ model Producto {
   nombre         String
   categoria      String
   descripcion    String?
+  dosisUso               String?  
+  composicionGarantizada String?     
   precio         Float
   precioAnterior Float?
   descuento      String?

@@ -67,7 +67,6 @@
           </tr>
         </thead>
         <tbody>
-          <!-- Usamos productosFiltrados en lugar de productos -->
           @for (prod of productosFiltrados; track prod.id) {
             <tr>
               <td>
@@ -120,7 +119,7 @@
             <input type="text" [(ngModel)]="editNombre" placeholder="Nombre..." />
           </div>
 
-          <!-- Categoría (Actualizada con las 5 estándar) -->
+          <!-- Categoría -->
           <div class="form-group">
             <label>Categoría</label>
             <select [(ngModel)]="editCategoria">
@@ -160,10 +159,22 @@
             }
           </div>
 
-          <!-- Descripción -->
+          <!-- Breve descripción -->
           <div class="form-group span-2">
-            <label>Descripción detallada</label>
-            <textarea [(ngModel)]="editDescripcion" rows="3"></textarea>
+            <label>Breve descripción</label>
+            <textarea [(ngModel)]="editDescripcion" rows="3" placeholder="Escribe una breve descripción del producto..."></textarea>
+          </div>
+
+          <!-- Dosis y formas de uso -->
+          <div class="form-group span-2">
+            <label>Dosis y formas de uso</label>
+            <textarea [(ngModel)]="editDosisUso" rows="3" placeholder="Ej. Aplicar 2 L/ha vía foliar o riego..."></textarea>
+          </div>
+
+          <!-- Composición garantizada -->
+          <div class="form-group span-2">
+            <label>Composición garantizada</label>
+            <textarea [(ngModel)]="editComposicionGarantizada" rows="3" placeholder="Ej. Trichoderma harzianum 1x10⁸ UFC/ml..."></textarea>
           </div>
 
           <!-- Flags -->
@@ -198,7 +209,7 @@
 
       <div class="modal-footer">
         <button class="btn-cancel" (click)="cerrarModal()">Cancelar</button>
-        <button class="btn-save" (click)="guardarCambiosProducto()">💾 Guardar Cambios</button>
+        <button class="btn-save" (click)="guardarCambiosProducto()"> Guardar Cambios</button>
       </div>
     </div>
   </div>

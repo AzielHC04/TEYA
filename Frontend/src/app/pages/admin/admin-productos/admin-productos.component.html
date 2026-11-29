@@ -60,10 +60,22 @@
         }
       </div>
 
-      <!-- Descripción -->
+      <!-- Breve Descripción -->
       <div class="form-group span-2">
-        <label>Descripción detallada</label>
-        <textarea [(ngModel)]="descripcion" name="descripcion" rows="4" placeholder="Escribe las características del producto..."></textarea>
+        <label>Breve descripción</label>
+        <textarea [(ngModel)]="descripcion" name="descripcion" rows="3" placeholder="Escribe una breve descripción de los beneficios y características del producto..."></textarea>
+      </div>
+
+      <!-- Dosis y formas de uso -->
+      <div class="form-group span-2">
+        <label>Dosis y formas de uso</label>
+        <textarea [(ngModel)]="dosisUso" name="dosisUso" rows="3" placeholder="Ej. Aplicar 2 L/ha vía foliar o riego por goteo cada 15 días..."></textarea>
+      </div>
+
+      <!-- Composición garantizada -->
+      <div class="form-group span-2">
+        <label>Composición garantizada</label>
+        <textarea [(ngModel)]="composicionGarantizada" name="composicionGarantizada" rows="3" placeholder="Ej. Trichoderma harzianum 1x10⁸ UFC/ml, extractos húmicos 15%..."></textarea>
       </div>
 
       <!-- Checkboxes de flags -->
