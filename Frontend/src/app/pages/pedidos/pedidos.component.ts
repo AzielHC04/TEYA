@@ -31,11 +31,10 @@ export class PedidosComponent implements OnInit {
   mensajeError: string = '';
 
   readonly pasosSeguimiento = [
-    { paso: 1, label: 'Pedido recibido' },
-    { paso: 2, label: 'Pagado' },
-    { paso: 3, label: 'Preparando' },
-    { paso: 4, label: 'En camino' },
-    { paso: 5, label: 'Entregado' }
+    { paso: 1, label: 'Pagado' },
+    { paso: 2, label: 'Pendiente de envío' },
+    { paso: 3, label: 'En camino' },
+    { paso: 4, label: 'Entregado' }
   ];
 
   ngOnInit(): void {
@@ -90,13 +89,11 @@ export class PedidosComponent implements OnInit {
     switch (status?.toUpperCase()) {
       case 'PENDING':
       case 'PENDIENTE':
-        return 'Pendiente de envío';
       case 'PAID':
       case 'PAGADO':
-        return 'Pagado';
       case 'PREPARING':
       case 'PREPARANDO':
-        return 'Preparando envío';
+        return 'Pendiente de envío';
       case 'SHIPPED':
       case 'ENVIADO':
         return 'En camino';
@@ -107,7 +104,7 @@ export class PedidosComponent implements OnInit {
       case 'CANCELADO':
         return 'Cancelado';
       default:
-        return status || 'Procesando';
+        return status || 'Pendiente de envío';
     }
   }
 
@@ -115,24 +112,22 @@ export class PedidosComponent implements OnInit {
     switch (status?.toUpperCase()) {
       case 'PENDING':
       case 'PENDIENTE':
-        return 1;
       case 'PAID':
       case 'PAGADO':
-        return 2;
       case 'PREPARING':
       case 'PREPARANDO':
-        return 3;
+        return 2; // Paso 1 (Pagado) completado, Paso 2 (Pendiente de envío) activo
       case 'SHIPPED':
       case 'ENVIADO':
-        return 4;
+        return 3; // En camino
       case 'DELIVERED':
       case 'ENTREGADO':
-        return 5;
+        return 4; // Entregado
       case 'CANCELLED':
       case 'CANCELADO':
         return -1;
       default:
-        return 1;
+        return 2;
     }
   }
 }
