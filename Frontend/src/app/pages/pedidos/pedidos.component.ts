@@ -90,7 +90,7 @@ export class PedidosComponent implements OnInit {
     switch (status?.toUpperCase()) {
       case 'PENDING':
       case 'PENDIENTE':
-        return 'Pendiente de pago';
+        return 'Pendiente de envío';
       case 'PAID':
       case 'PAGADO':
         return 'Pagado';
