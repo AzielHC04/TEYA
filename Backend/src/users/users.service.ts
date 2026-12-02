@@ -42,11 +42,15 @@ export class UsersService {
   // ==========================================
 
   async registrar(dto: RegisterDto) {
-    const emailNormalizado = dto.email.trim().toLowerCase();
+    const emailLimpio = dto.email.trim();
 
-    const existe = await this.prisma.user.findUnique({
+    // Verifica si existe sin importar mayúsculas o minúsculas
+    const existe = await this.prisma.user.findFirst({
       where: {
-        email: emailNormalizado
+        email: {
+          equals: emailLimpio,
+          mode: 'insensitive'
+        }
       }
     });
 
@@ -64,7 +68,7 @@ export class UsersService {
     return this.prisma.user.create({
       data: {
         name: dto.name.trim(),
-        email: emailNormalizado,
+        email: emailLimpio.toLowerCase(),
         password: hashedPassword,
         role: 'CLIENT'
       },
@@ -79,15 +83,18 @@ export class UsersService {
   }
 
   // ==========================================
-  // INICIAR SESIÓN
+  // INICIAR SESIÓN (ACEPTA MAYÚSCULAS Y MINÚSCULAS)
   // ==========================================
 
   async login(dto: LoginDto) {
-    const emailNormalizado = dto.email.trim().toLowerCase();
+    const emailLimpio = dto.email.trim();
 
-    const user = await this.prisma.user.findUnique({
+    const user = await this.prisma.user.findFirst({
       where: {
-        email: emailNormalizado
+        email: {
+          equals: emailLimpio,
+          mode: 'insensitive'
+        }
       }
     });
 
@@ -136,7 +143,7 @@ export class UsersService {
       );
     }
 
-    const email = dto.email.trim().toLowerCase();
+    const email = dto.email.trim();
     const currentPassword = dto.currentPassword;
     const newPassword = dto.newPassword;
 
@@ -172,9 +179,12 @@ export class UsersService {
       );
     }
 
-    const usuario = await this.prisma.user.findUnique({
+    const usuario = await this.prisma.user.findFirst({
       where: {
-        email
+        email: {
+          equals: email,
+          mode: 'insensitive'
+        }
       }
     });
 
