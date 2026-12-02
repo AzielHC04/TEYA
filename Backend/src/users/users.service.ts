@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   UnauthorizedException,
@@ -27,7 +26,6 @@ export class UsersService {
   // ==========================================
 
   async obtenerUsuarios() {
-
     return this.prisma.user.findMany({
       select: {
         id: true,
@@ -44,10 +42,11 @@ export class UsersService {
   // ==========================================
 
   async registrar(dto: RegisterDto) {
+    const emailNormalizado = dto.email.trim().toLowerCase();
 
     const existe = await this.prisma.user.findUnique({
       where: {
-        email: dto.email
+        email: emailNormalizado
       }
     });
 
@@ -62,11 +61,10 @@ export class UsersService {
       10
     );
 
-    // Conservar respuesta sin exponer el hash.
     return this.prisma.user.create({
       data: {
-        name: dto.name,
-        email: dto.email,
+        name: dto.name.trim(),
+        email: emailNormalizado,
         password: hashedPassword,
         role: 'CLIENT'
       },
@@ -85,10 +83,11 @@ export class UsersService {
   // ==========================================
 
   async login(dto: LoginDto) {
+    const emailNormalizado = dto.email.trim().toLowerCase();
 
     const user = await this.prisma.user.findUnique({
       where: {
-        email: dto.email
+        email: emailNormalizado
       }
     });
 
@@ -127,8 +126,6 @@ export class UsersService {
   async cambiarContrasena(
     dto: ChangePasswordDto
   ) {
-
-    // VALIDAR TIPOS DE DATOS
     if (
       typeof dto?.email !== 'string' ||
       typeof dto?.currentPassword !== 'string' ||
@@ -140,13 +137,10 @@ export class UsersService {
     }
 
     const email = dto.email.trim().toLowerCase();
-
     const currentPassword = dto.currentPassword;
     const newPassword = dto.newPassword;
 
-    // VALIDAR CORREO
-    const patronCorreo =
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const patronCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!patronCorreo.test(email)) {
       throw new BadRequestException(
@@ -154,35 +148,30 @@ export class UsersService {
       );
     }
 
-    // COMPROBAR CONTRASEÑA ACTUAL
     if (!currentPassword) {
       throw new BadRequestException(
         'La contraseña actual es obligatoria.'
       );
     }
 
-    // MÍNIMO DE 8 CARACTERES
     if (newPassword.length < 8) {
       throw new BadRequestException(
         'La nueva contraseña debe tener al menos 8 caracteres.'
       );
     }
 
-    // LÍMITE PARA EVITAR ENTRADAS EXCESIVAS
     if (newPassword.length > 128) {
       throw new BadRequestException(
         'La nueva contraseña no puede superar 128 caracteres.'
       );
     }
 
-    // VALIDAR QUE SEA DIFERENTE
     if (currentPassword === newPassword) {
       throw new BadRequestException(
         'La nueva contraseña debe ser diferente de la actual.'
       );
     }
 
-    // BUSCAR CUENTA EN LA BASE DE DATOS
     const usuario = await this.prisma.user.findUnique({
       where: {
         email
@@ -195,7 +184,6 @@ export class UsersService {
       );
     }
 
-    // VERIFICAR CONTRASEÑA ACTUAL
     const contrasenaCorrecta = await bcrypt.compare(
       currentPassword,
       usuario.password
@@ -207,13 +195,11 @@ export class UsersService {
       );
     }
 
-    // GENERAR HASH DE LA NUEVA CONTRASEÑA
     const nuevoHash = await bcrypt.hash(
       newPassword,
       10
     );
 
-    // GUARDAR EN PRISMA
     await this.prisma.user.update({
       where: {
         id: usuario.id
@@ -223,7 +209,6 @@ export class UsersService {
       }
     });
 
-    // RESPUESTA SIN DATOS SENSIBLES
     return {
       mensaje: 'Contraseña actualizada correctamente.'
     };
@@ -234,7 +219,6 @@ export class UsersService {
   // ==========================================
 
   async eliminarUsuario(id: string) {
-
     return this.prisma.user.delete({
       where: {
         id

@@ -1,4 +1,3 @@
-
 import {
   Component,
   inject,
@@ -77,6 +76,9 @@ export class LoginComponent {
   private readonly regexNombre =
     /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*$/;
 
+  readonly patronCorreoLogin =
+    '[^\\s@]+@(?:[^\\s@]+\\.[^\\s@]+|admin)';
+
   // PERFIL
   perfil: PerfilUsuario = {
     nombre: '',
@@ -121,22 +123,16 @@ export class LoginComponent {
     event: Event,
     campo: 'nombre' | 'apellidos'
   ): void {
-
     const input = event.target as HTMLInputElement;
-
     const valorOriginal = input.value;
 
-    // Eliminar números y símbolos.
     const valorFiltrado = valorOriginal
       .replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g, '')
       .replace(/ {2,}/g, ' ')
       .slice(0, campo === 'nombre' ? 60 : 100);
 
-    // CORRECCIÓN PRINCIPAL:
-    // Actualizar el valor visible del input.
     if (input.value !== valorFiltrado) {
-      const posicion = input.selectionStart ??
-        input.value.length;
+      const posicion = input.selectionStart ?? input.value.length;
 
       const antesCursor = valorOriginal.slice(0, posicion)
         .replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g, '')
@@ -155,7 +151,6 @@ export class LoginComponent {
       );
     }
 
-    // Sincronizar el modelo de Angular.
     this.perfil[campo] = valorFiltrado;
   }
 
@@ -164,17 +159,13 @@ export class LoginComponent {
   // ==========================================
 
   filtrarTelefono(event: Event): void {
-
     const input = event.target as HTMLInputElement;
 
     const valorFiltrado = input.value
       .replace(/\D/g, '')
       .slice(0, 10);
 
-    // Actualizar input visible.
     input.value = valorFiltrado;
-
-    // Actualizar modelo.
     this.perfil.telefono = valorFiltrado;
   }
 
@@ -183,7 +174,6 @@ export class LoginComponent {
   // ==========================================
 
   private nombreValido(valor: string): boolean {
-
     const texto = valor.trim();
 
     const letras = texto.replace(
@@ -204,7 +194,6 @@ export class LoginComponent {
   private leerPerfilLocal(
     correo: string
   ): Partial<PerfilUsuario> | null {
-
     if (!isPlatformBrowser(this.platformId)) {
       return null;
     }
@@ -227,12 +216,8 @@ export class LoginComponent {
       ) {
         return datos as Partial<PerfilUsuario>;
       }
-
     } catch (error) {
-      console.error(
-        'Error al recuperar perfil:',
-        error
-      );
+      console.error('Error al recuperar perfil:', error);
     }
 
     return null;
@@ -243,7 +228,6 @@ export class LoginComponent {
   // ==========================================
 
   iniciarSesion(): void {
-
     if (this.cargando) {
       return;
     }
@@ -254,14 +238,12 @@ export class LoginComponent {
     const correo = this.email.trim().toLowerCase();
 
     if (!this.correoValido(correo)) {
-      this.mensajeError =
-        'Introduce un correo electrónico válido.';
+      this.mensajeError = 'Introduce un correo electrónico válido.';
       return;
     }
 
-    if (!this.password.trim()) {
-      this.mensajeError =
-        'Introduce tu contraseña.';
+    if (!this.password) {
+      this.mensajeError = 'Introduce tu contraseña.';
       return;
     }
 
@@ -274,32 +256,25 @@ export class LoginComponent {
         password: this.password
       }
     ).subscribe({
-
       next: (respuesta) => {
-
         this.cargando = false;
 
         const usuario = respuesta?.usuario;
 
-        if (
-          !usuario ||
-          !usuario.id ||
-          !usuario.email
-        ) {
+        if (!usuario || !usuario.id || !usuario.email) {
           this.mensajeError =
             'El servidor no devolvió los datos de la cuenta.';
           return;
         }
 
+        // Normalizamos el email devuelto
+        usuario.email = usuario.email.trim().toLowerCase();
         this.usuarioValidado = usuario;
 
         // ADMINISTRADORES
         if (usuario.role === 'ADMIN') {
-
           this.authService.login(usuario);
-
           this.password = '';
-
           this.router.navigateByUrl('/admin/tablas');
           return;
         }
@@ -309,13 +284,8 @@ export class LoginComponent {
       },
 
       error: (error) => {
-
         this.cargando = false;
-
-        console.error(
-          'Error al iniciar sesión:',
-          error
-        );
+        console.error('Error al iniciar sesión:', error);
 
         this.mensajeError =
           error.error?.mensaje ||
@@ -332,13 +302,10 @@ export class LoginComponent {
   private prepararPerfil(
     usuario: UsuarioAutenticado
   ): void {
-
     const correo = usuario.email.trim().toLowerCase();
-
     const datosLocales = this.leerPerfilLocal(correo);
 
     this.perfil = {
-
       nombre:
         datosLocales?.nombre?.trim() ||
         usuario.name?.trim() ||
@@ -365,10 +332,8 @@ export class LoginComponent {
     }
 
     this.completandoPerfil = true;
-
     this.mensajeExito =
-      'Inicio de sesión exitoso. ' +
-      'Completa tu información personal.';
+      'Inicio de sesión exitoso. Completa tu información personal.';
   }
 
   // ==========================================
@@ -376,7 +341,6 @@ export class LoginComponent {
   // ==========================================
 
   private perfilCompleto(): boolean {
-
     const nombre = this.perfil.nombre.trim();
     const apellidos = this.perfil.apellidos.trim();
     const telefono = this.perfil.telefono.trim();
@@ -396,7 +360,6 @@ export class LoginComponent {
   // ==========================================
 
   private guardarPerfil(): boolean {
-
     if (!isPlatformBrowser(this.platformId)) {
       this.mensajeError =
         'No se puede guardar el perfil en este entorno.';
@@ -410,20 +373,10 @@ export class LoginComponent {
     }
 
     try {
-
       const datos: PerfilUsuario = {
-        nombre: this.perfil.nombre
-          .trim()
-          .replace(/ +/g, ' '),
-
-        apellidos: this.perfil.apellidos
-          .trim()
-          .replace(/ +/g, ' '),
-
-        correo: this.perfil.correo
-          .trim()
-          .toLowerCase(),
-
+        nombre: this.perfil.nombre.trim().replace(/ +/g, ' '),
+        apellidos: this.perfil.apellidos.trim().replace(/ +/g, ' '),
+        correo: this.perfil.correo.trim().toLowerCase(),
         telefono: this.perfil.telefono.trim()
       };
 
@@ -433,19 +386,11 @@ export class LoginComponent {
       );
 
       this.perfil = datos;
-
       return true;
-
     } catch (error) {
-
-      console.error(
-        'Error al guardar perfil:',
-        error
-      );
-
+      console.error('Error al guardar perfil:', error);
       this.mensajeError =
         'No fue posible guardar los datos personales.';
-
       return false;
     }
   }
@@ -455,7 +400,6 @@ export class LoginComponent {
   // ==========================================
 
   guardarYContinuar(): void {
-
     this.mensajeError = '';
 
     this.perfil.nombre = this.perfil.nombre
@@ -476,16 +420,12 @@ export class LoginComponent {
 
     this.finalizarInicioSesion();
   }
-  
-  readonly patronCorreoLogin =
-  '[^\\s@]+@(?:[^\\s@]+\\.[^\\s@]+|admin)';
 
   // ==========================================
   // FINALIZAR INICIO DE SESIÓN
   // ==========================================
 
   private finalizarInicioSesion(): void {
-
     if (!this.usuarioValidado) {
       this.mensajeError =
         'No se encontraron los datos del usuario.';
@@ -503,8 +443,15 @@ export class LoginComponent {
       return;
     }
 
+    const usuarioConPerfil: UsuarioAutenticado = {
+      ...this.usuarioValidado,
+      name: this.perfil.nombre,
+      apellidos: this.perfil.apellidos,
+      telefono: this.perfil.telefono
+    };
+
     // Actualizar AuthService y navbar.
-    this.authService.login(this.usuarioValidado);
+    this.authService.login(usuarioConPerfil);
 
     this.completandoPerfil = false;
     this.password = '';
@@ -512,16 +459,13 @@ export class LoginComponent {
     // Redirigir al perfil.
     this.router.navigateByUrl('/miperfil').then(
       (resultado) => {
-
         if (!resultado) {
-          this.mensajeError =
-            'No fue posible abrir Mi Perfil.';
+          this.mensajeError = 'No fue posible abrir Mi Perfil.';
         }
       }
     ).catch((error) => {
       console.error('Error de navegación:', error);
-      this.mensajeError =
-        'Ocurrió un problema al abrir Mi Perfil.';
+      this.mensajeError = 'Ocurrió un problema al abrir Mi Perfil.';
     });
   }
 }
