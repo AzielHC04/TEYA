@@ -15,6 +15,9 @@ export class AdminLayoutComponent implements OnInit {
   public authService = inject(AuthService);
   private router = inject(Router);
 
+  productosDesplegado: boolean = false;
+  vistaActualProductos: string = 'registrar';
+
   reportesDesplegado: boolean = false;
   vistaActualReportes: string = 'ventas';
 
@@ -29,10 +32,20 @@ export class AdminLayoutComponent implements OnInit {
   }
 
   private sincronizarEstadoMenu(url: string): void {
+    if (url.includes('/admin/productos')) {
+      this.productosDesplegado = true;
+      this.vistaActualProductos = url.includes('vista=banners') ? 'banners' : 'registrar';
+    }
+
     if (url.includes('/admin/reportes')) {
       this.reportesDesplegado = true;
       this.vistaActualReportes = url.includes('vista=envios') ? 'envios' : 'ventas';
     }
+  }
+
+  alClicEnProductos(): void {
+    this.productosDesplegado = true;
+    this.vistaActualProductos = 'registrar';
   }
 
   alClicEnReportes(): void {

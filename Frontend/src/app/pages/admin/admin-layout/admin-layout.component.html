@@ -30,9 +30,45 @@
     </div>
 
     <nav class="sidebar-menu">
-      <a routerLink="/admin/productos" routerLinkActive="active" class="menu-item">
-        <span class="icon"></span> Registrar Producto
-      </a>
+      <!-- BLOQUE REGISTRAR PRODUCTO CON SUBMENÚ DE BANNERS -->
+      <div class="menu-group">
+        <a
+          routerLink="/admin/productos"
+          [queryParams]="{ vista: 'registrar' }"
+          (click)="alClicEnProductos()"
+          [class.active]="productosDesplegado && vistaActualProductos === 'registrar'"
+          class="menu-item menu-item-parent"
+        >
+          <span class="menu-label-group">
+            <span class="icon"></span> Registrar Producto
+          </span>
+          <svg
+            class="chevron-icon"
+            [class.rotated]="productosDesplegado"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </a>
+
+        @if (productosDesplegado) {
+          <div class="submenu-container">
+            <a
+              routerLink="/admin/productos"
+              [queryParams]="{ vista: 'banners' }"
+              [class.active]="vistaActualProductos === 'banners'"
+              class="submenu-item"
+            >
+              <span class="submenu-dot"></span>
+              <span>Banners promocionales</span>
+            </a>
+          </div>
+        }
+      </div>
+
       <a routerLink="/admin/tablas" routerLinkActive="active" class="menu-item">
         <span class="icon"></span> Inventario / Tablas
       </a>
@@ -95,7 +131,6 @@
     <header class="topbar">
       <h3>Panel de Control</h3>
 
-      <!-- PÍLDORA DE USUARIO EN LA BARRA SUPERIOR -->
       <a routerLink="/miperfil" class="topbar-user-pill" title="Ir a Mi Perfil para cambiar foto">
         @if (authService.usuarioActual()?.fotoUrl) {
           <img 

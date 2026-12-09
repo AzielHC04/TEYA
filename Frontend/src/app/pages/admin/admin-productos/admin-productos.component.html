@@ -1,7 +1,13 @@
-<div class="form-container">
-  <div class="form-header">
-    <h2>Registrar Nuevo Producto</h2>
-    <p>Completa los detalles para dar de alta un producto en el catálogo de Teya.</p>
+<div class="admin-products-container">
+  <!-- ENCABEZADO DINÁMICO -->
+  <div class="section-header">
+    @if (vistaActiva === 'registrar') {
+      <h2>Registrar Nuevo Producto</h2>
+      <p>Agrega bioinsumos al catálogo de la tienda con su precio, inventario e imagen.</p>
+    } @else {
+      <h2>Banners Promocionales de Inicio</h2>
+      <p>Publica, edita el orden o cambia las imágenes del carrusel principal de KABNIA.</p>
+    }
   </div>
 
   @if (mensajeExito) {
@@ -11,108 +17,253 @@
     <div class="alert alert-danger">{{ mensajeError }}</div>
   }
 
-  <form (submit)="onSubmit(); $event.preventDefault()">
-    <div class="form-grid">
-      
-      <!-- Nombre -->
-      <div class="form-group span-2">
-        <label>Nombre del Producto *</label>
-        <input type="text" [(ngModel)]="nombre" name="nombre" placeholder="Ej. Bioestimulante radicular..." required />
-      </div>
-
-      <!-- Categoría (Actualizada con las 5 categorías reales) -->
-      <div class="form-group">
-        <label>Categoría</label>
-        <select [(ngModel)]="categoria" name="categoria">
-          <option value="Microorganismos">Microorganismos</option>
-          <option value="Fungicidas">Fungicidas</option>
-          <option value="Insecticidas">Insecticidas</option>
-          <option value="Adherentes">Adherentes</option>
-          <option value="Antiestresantes">Antiestresantes</option>
-        </select>
-      </div>
-
-      <!-- Stock -->
-      <div class="form-group">
-        <label>Stock Disponible *</label>
-        <input type="number" [(ngModel)]="stock" name="stock" placeholder="Ej. 50" min="0" required />
-      </div>
-
-      <!-- Precio Base -->
-      <div class="form-group">
-        <label>Precio Regular ($) *</label>
-        <input type="number" [(ngModel)]="precio" name="precio" placeholder="0.00" step="0.01" min="0" required />
-      </div>
-
-      <!-- Descuento Configuración -->
-      <div class="form-group discount-box">
-        <label class="checkbox-label">
-          <input type="checkbox" [(ngModel)]="tieneDescuento" name="tieneDescuento" />
-          <span>¿Aplicar Descuento?</span>
-        </label>
-
-        @if (tieneDescuento) {
-          <div class="sub-discount">
-            <label>Porcentaje (%)</label>
-            <input type="number" [(ngModel)]="porcentajeDescuento" name="porcentajeDescuento" placeholder="Ej. 20" min="1" max="99" />
-            <p class="final-price-preview">Precio Final: <strong>${{ precioFinal | number:'1.2-2' }}</strong></p>
-          </div>
-        }
-      </div>
-
-      <!-- Breve Descripción -->
-      <div class="form-group span-2">
-        <label>Breve descripción</label>
-        <textarea [(ngModel)]="descripcion" name="descripcion" rows="3" placeholder="Escribe una breve descripción de los beneficios y características del producto..."></textarea>
-      </div>
-
-      <!-- Dosis y formas de uso -->
-      <div class="form-group span-2">
-        <label>Dosis y formas de uso</label>
-        <textarea [(ngModel)]="dosisUso" name="dosisUso" rows="3" placeholder="Ej. Aplicar 2 L/ha vía foliar o riego por goteo cada 15 días..."></textarea>
-      </div>
-
-      <!-- Composición garantizada -->
-      <div class="form-group span-2">
-        <label>Composición garantizada</label>
-        <textarea [(ngModel)]="composicionGarantizada" name="composicionGarantizada" rows="3" placeholder="Ej. Trichoderma harzianum 1x10⁸ UFC/ml, extractos húmicos 15%..."></textarea>
-      </div>
-
-      <!-- Checkboxes de flags -->
-      <div class="form-group span-2 flags-group">
-        <label class="checkbox-label">
-          <input type="checkbox" [(ngModel)]="envioGratis" name="envioGratis" />
-          <span>Envío Gratis</span>
-        </label>
-        <label class="checkbox-label">
-          <input type="checkbox" [(ngModel)]="masComprado" name="masComprado" />
-          <span>Marcar como "Más Comprado"</span>
-        </label>
-        <label class="checkbox-label">
-          <input type="checkbox" [(ngModel)]="ultimoAgregado" name="ultimoAgregado" />
-          <span>Etiquetar como "Nuevo / Último Agregado"</span>
-        </label>
-      </div>
-
-      <!-- Imagen -->
-      <div class="form-group span-2">
-        <label>Imagen del Producto</label>
-        <div class="file-upload-wrapper">
-          <input type="file" (change)="onFileSelected($event)" accept="image/*" id="fileInput" />
+  @if (vistaActiva === 'registrar') {
+    <!-- ==========================================
+         VISTA 1: FORMULARIO DE REGISTRO DE PRODUCTO
+    =========================================== -->
+    <form (ngSubmit)="registrarProducto()" class="product-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="nombre">Nombre del producto *</label>
+          <input
+            id="nombre"
+            name="nombre"
+            type="text"
+            [(ngModel)]="nuevoProducto.nombre"
+            placeholder="Ej. Biofertilizante Líquido 1L"
+            required
+          />
         </div>
-        @if (vistaPrevia) {
-          <div class="preview-container">
-            <img [src]="vistaPrevia" alt="Vista previa" class="img-preview" />
+
+        <div class="form-group">
+          <label for="categoria">Categoría *</label>
+          <select id="categoria" name="categoria" [(ngModel)]="nuevoProducto.categoria" required>
+            <option value="" disabled>Selecciona una categoría</option>
+            @for (cat of categoriasDisponibles; track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="precio">Precio unitario (MXN) *</label>
+          <input
+            id="precio"
+            name="precio"
+            type="number"
+            min="0"
+            step="0.01"
+            [(ngModel)]="nuevoProducto.precio"
+            placeholder="0.00"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="stock">Stock inicial (unidades) *</label>
+          <input
+            id="stock"
+            name="stock"
+            type="number"
+            min="0"
+            [(ngModel)]="nuevoProducto.stock"
+            placeholder="Ej. 50"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="descripcion">Descripción del producto</label>
+        <textarea
+          id="descripcion"
+          name="descripcion"
+          rows="3"
+          [(ngModel)]="nuevoProducto.descripcion"
+          placeholder="Beneficios, dosis recomendada y composición..."
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="imagenProducto">Fotografía del producto</label>
+        <input
+          id="imagenProducto"
+          type="file"
+          accept="image/*"
+          (change)="onArchivoProductoSeleccionado($event)"
+        />
+        @if (vistaPreviaUrl) {
+          <div class="preview-box">
+            <img [src]="vistaPreviaUrl" alt="Vista previa del producto" />
           </div>
         }
       </div>
 
-    </div>
-
-    <div class="form-actions">
-      <button type="submit" class="btn-submit" [disabled]="cargando">
-        @if (cargando) { Guardando en Base de Datos... } @else { 💾 Guardar Producto }
+      <button type="submit" class="btn-primary" [disabled]="guardandoProducto">
+        {{ guardandoProducto ? 'Guardando producto...' : 'Guardar Producto' }}
       </button>
+    </form>
+  } @else {
+    <!-- ==========================================
+         VISTA 2: GESTOR DE BANNERS (CREAR Y EDITAR)
+    =========================================== -->
+    <div class="banners-layout">
+      <!-- FORMULARIO PARA CREAR O EDITAR BANNER -->
+      <form
+        (ngSubmit)="guardarBanner()"
+        class="banner-upload-card"
+        [class.editing-mode]="bannerEditandoId !== null"
+      >
+        <div class="card-title-row">
+          <div>
+            <h3>{{ bannerEditandoId ? 'Editar Banner Promocional' : 'Publicar Nuevo Banner' }}</h3>
+            <p class="helper-text">
+              {{
+                bannerEditandoId
+                  ? 'Modifica el título, subtítulo, posición o reemplaza la imagen (si no eliges otra, se conserva la actual).'
+                  : 'Recomendación: Usa imágenes horizontales panorámicas (ej. 1600 x 550 px) en formato JPG, PNG o WebP.'
+              }}
+            </p>
+          </div>
+
+          @if (bannerEditandoId) {
+            <span class="editing-pill">Editando banner</span>
+          }
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="tituloBanner">Título o campaña</label>
+            <input
+              id="tituloBanner"
+              name="tituloBanner"
+              type="text"
+              [(ngModel)]="formBanner.titulo"
+              placeholder="Ej. Temporada de Siembra 2026"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="ordenBanner">Posición en el carrusel</label>
+            <input
+              id="ordenBanner"
+              name="ordenBanner"
+              type="number"
+              min="1"
+              [(ngModel)]="formBanner.orden"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="subtituloBanner">Texto secundario (opcional)</label>
+          <input
+            id="subtituloBanner"
+            name="subtituloBanner"
+            type="text"
+            [(ngModel)]="formBanner.subtitulo"
+            placeholder="Ej. Envío gratis en pedidos mayores a $1,500 MXN"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="archivoBanner">
+            {{ bannerEditandoId ? 'Cambiar imagen del banner (opcional)' : 'Imagen del banner *' }}
+          </label>
+          <input
+            id="archivoBanner"
+            type="file"
+            accept="image/*"
+            (change)="onArchivoBannerSeleccionado($event)"
+          />
+        </div>
+
+        @if (bannerPreviewUrl) {
+          <div class="banner-preview-frame">
+            <img [src]="bannerPreviewUrl" alt="Vista previa del banner" />
+            <div class="banner-preview-overlay">
+              <strong>{{ formBanner.titulo || 'Vista previa del banner' }}</strong>
+              @if (formBanner.subtitulo) {
+                <span>{{ formBanner.subtitulo }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="form-actions-row">
+          <button type="submit" class="btn-primary" [disabled]="guardandoBanner">
+            @if (guardandoBanner) {
+              {{ bannerEditandoId ? 'Actualizando banner...' : 'Subiendo banner...' }}
+            } @else {
+              {{ bannerEditandoId ? 'Guardar Cambios' : 'Publicar Banner en Inicio' }}
+            }
+          </button>
+
+          @if (bannerEditandoId) {
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="cancelarEdicionBanner()"
+              [disabled]="guardandoBanner"
+            >
+              Cancelar Edición
+            </button>
+          }
+        </div>
+      </form>
+
+      <!-- LISTA DE BANNERS ACTIVOS EN LA PÁGINA DE INICIO -->
+      <div class="banners-active-section">
+        <h3>Banners Activos en la Tienda ({{ banners.length }})</h3>
+
+        @if (cargandoBanners) {
+          <div class="loading-box">Cargando banners publicados...</div>
+        } @else {
+          <div class="banners-grid">
+            @for (b of banners; track b.id) {
+              <div
+                class="banner-item-card"
+                [class.is-being-edited]="bannerEditandoId === b.id"
+              >
+                <div class="banner-thumb-wrapper">
+                  <img [src]="b.imagenUrl" [alt]="b.titulo" />
+                  <span class="banner-order-badge">Posición #{{ b.orden }}</span>
+                </div>
+
+                <div class="banner-item-body">
+                  <div class="banner-item-info">
+                    <h4>{{ b.titulo }}</h4>
+                    @if (b.subtitulo) {
+                      <p>{{ b.subtitulo }}</p>
+                    }
+                  </div>
+
+                  <div class="banner-card-actions">
+                    <button
+                      type="button"
+                      class="btn-edit-banner"
+                      (click)="iniciarEdicionBanner(b)"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-delete-banner"
+                      (click)="eliminarBanner(b)"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            } @empty {
+              <div class="empty-banners">
+                Aún no has subido banners promocionales. Publica el primero arriba para mostrarlo en la página de inicio.
+              </div>
+            }
+          </div>
+        }
+      </div>
     </div>
-  </form>
+  }
 </div>
