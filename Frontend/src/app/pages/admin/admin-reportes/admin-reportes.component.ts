@@ -87,7 +87,6 @@ export class AdminReportesComponent implements OnInit {
   pedidosPorEntregar: PedidoEnvio[] = [];
   maxUnidadesProducto: number = 1;
 
-  // Incluye PENDING porque al regresar de Clip el pedido queda registrado con ese estado inicial en BD
   private readonly ESTADOS_VALIDOS = [
     'PENDING',
     'PAID',
@@ -215,7 +214,6 @@ export class AdminReportesComponent implements OnInit {
       }
 
       if (this.fechaFin) {
-        // Margen de +1 día para cubrir diferencia horaria UTC del servidor en Render
         const fin = new Date(`${this.fechaFin}T23:59:59`);
         fin.setDate(fin.getDate() + 1);
         if (fechaOrden > fin) return false;
