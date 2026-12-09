@@ -44,6 +44,13 @@ export interface PedidoEnvio {
   itemsLista: { nombre: string; cantidad: number }[];
 }
 
+export interface MesCalendarioItem {
+  valor: number;
+  nombre: string;
+  corto: string;
+  conteoPendientes: number;
+}
+
 type PeriodoFiltro = 'semanal' | 'quincenal' | 'mensual' | 'anual' | 'todo' | 'personalizado';
 type VistaActiva = 'ventas' | 'envios';
 
@@ -75,26 +82,28 @@ export class AdminReportesComponent implements OnInit {
   fechaInicio: string = '';
   fechaFin: string = '';
 
-  // Filtros por mes para la vista de Pedidos y Envíos (-1 = Todos los meses)
+  // Selector tipo calendario profesional para Pedidos y Envíos (-1 = Todo el año)
   mesEnvioSeleccionado: number = new Date().getMonth();
   anioEnvioSeleccionado: number = new Date().getFullYear();
-  aniosDisponibles: number[] = [];
+  selectorMesAbierto: boolean = false;
 
-  readonly listaMeses = [
-    { valor: -1, nombre: 'Todos' },
-    { valor: 0, nombre: 'Enero' },
-    { valor: 1, nombre: 'Febrero' },
-    { valor: 2, nombre: 'Marzo' },
-    { valor: 3, nombre: 'Abril' },
-    { valor: 4, nombre: 'Mayo' },
-    { valor: 5, nombre: 'Junio' },
-    { valor: 6, nombre: 'Julio' },
-    { valor: 7, nombre: 'Agosto' },
-    { valor: 8, nombre: 'Septiembre' },
-    { valor: 9, nombre: 'Octubre' },
-    { valor: 10, nombre: 'Noviembre' },
-    { valor: 11, nombre: 'Diciembre' }
+  readonly mesesBase = [
+    { valor: 0, nombre: 'Enero', corto: 'ENE' },
+    { valor: 1, nombre: 'Febrero', corto: 'FEB' },
+    { valor: 2, nombre: 'Marzo', corto: 'MAR' },
+    { valor: 3, nombre: 'Abril', corto: 'ABR' },
+    { valor: 4, nombre: 'Mayo', corto: 'MAY' },
+    { valor: 5, nombre: 'Junio', corto: 'JUN' },
+    { valor: 6, nombre: 'Julio', corto: 'JUL' },
+    { valor: 7, nombre: 'Agosto', corto: 'AGO' },
+    { valor: 8, nombre: 'Septiembre', corto: 'SEP' },
+    { valor: 9, nombre: 'Octubre', corto: 'OCT' },
+    { valor: 10, nombre: 'Noviembre', corto: 'NOV' },
+    { valor: 11, nombre: 'Diciembre', corto: 'DIC' }
   ];
+
+  mesesCalendario: MesCalendarioItem[] = [];
+  totalPendientesAnio: number = 0;
 
   // KPIs calculados
   totalIngresos: number = 0;
@@ -129,11 +138,9 @@ export class AdminReportesComponent implements OnInit {
   ];
 
   ngOnInit(): void {
-    const anioActual = new Date().getFullYear();
-    this.aniosDisponibles = [anioActual - 1, anioActual, anioActual + 1];
-
     this.route.queryParams.subscribe((params) => {
       this.vistaActiva = params['vista'] === 'envios' ? 'envios' : 'ventas';
+      this.selectorMesAbierto = false;
     });
 
     this.establecerFechasPorPeriodo('mensual');
@@ -171,14 +178,37 @@ export class AdminReportesComponent implements OnInit {
   }
 
   // ==========================================
-  // FILTRO POR MES PARA PEDIDOS Y ENVÍOS
+  // SELECTOR EJECUTIVO DE MESES PARA ENVÍOS
   // ==========================================
+  toggleSelectorMes(): void {
+    this.selectorMesAbierto = !this.selectorMesAbierto;
+  }
+
   seleccionarMesEnvio(mes: number): void {
     this.mesEnvioSeleccionado = mes;
+    this.selectorMesAbierto = false;
     this.procesarPedidosEnvio();
   }
 
-  cambiarAnioEnvio(): void {
+  cambiarAnioDelta(delta: number): void {
+    this.anioEnvioSeleccionado += delta;
+    this.procesarPedidosEnvio();
+  }
+
+  navegarMesDelta(delta: number): void {
+    if (this.mesEnvioSeleccionado === -1) {
+      this.mesEnvioSeleccionado = new Date().getMonth();
+    } else {
+      let nuevoMes = this.mesEnvioSeleccionado + delta;
+      if (nuevoMes < 0) {
+        nuevoMes = 11;
+        this.anioEnvioSeleccionado -= 1;
+      } else if (nuevoMes > 11) {
+        nuevoMes = 0;
+        this.anioEnvioSeleccionado += 1;
+      }
+      this.mesEnvioSeleccionado = nuevoMes;
+    }
     this.procesarPedidosEnvio();
   }
 
@@ -186,20 +216,27 @@ export class AdminReportesComponent implements OnInit {
     const anioFiltro = Number(this.anioEnvioSeleccionado);
     const mesFiltro = Number(this.mesEnvioSeleccionado);
 
-    this.pedidosPorEntregar = this.ordenes
-      .filter((ord) => {
-        const estado = (ord.status || '').toUpperCase().trim();
-        if (!this.ESTADOS_VALIDOS.includes(estado)) return false;
-        if (this.ESTADOS_ENTREGADOS.includes(estado)) return false;
+    // 1. Calcular conteos por mes para todo el año seleccionado (para los badges del calendario)
+    const pendientesAnio = this.ordenes.filter((ord) => {
+      const estado = (ord.status || '').toUpperCase().trim();
+      if (!this.ESTADOS_VALIDOS.includes(estado)) return false;
+      if (this.ESTADOS_ENTREGADOS.includes(estado)) return false;
+      const fechaOrden = new Date(ord.createdAt);
+      return !isNaN(fechaOrden.getTime()) && fechaOrden.getFullYear() === anioFiltro;
+    });
 
-        const fechaOrden = new Date(ord.createdAt);
-        if (isNaN(fechaOrden.getTime())) return false;
+    this.totalPendientesAnio = pendientesAnio.length;
 
-        if (fechaOrden.getFullYear() !== anioFiltro) return false;
-        if (mesFiltro !== -1 && fechaOrden.getMonth() !== mesFiltro) return false;
+    this.mesesCalendario = this.mesesBase.map((m) => ({
+      ...m,
+      conteoPendientes: pendientesAnio.filter(
+        (ord) => new Date(ord.createdAt).getMonth() === m.valor
+      ).length
+    }));
 
-        return true;
-      })
+    // 2. Filtrar los pedidos visibles según el mes activo
+    this.pedidosPorEntregar = pendientesAnio
+      .filter((ord) => mesFiltro === -1 || new Date(ord.createdAt).getMonth() === mesFiltro)
       .map((ord) => {
         const u = ord.user || {};
         const direcciones: any[] = Array.isArray(u.direcciones) ? u.direcciones : [];
@@ -235,9 +272,12 @@ export class AdminReportesComponent implements OnInit {
       .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
   }
 
-  get nombreMesSeleccionado(): string {
-    const encontrado = this.listaMeses.find((m) => m.valor === Number(this.mesEnvioSeleccionado));
-    return encontrado ? encontrado.nombre : 'Todos';
+  get etiquetaMesActivo(): string {
+    if (Number(this.mesEnvioSeleccionado) === -1) {
+      return `Todo el año ${this.anioEnvioSeleccionado}`;
+    }
+    const encontrado = this.mesesBase.find((m) => m.valor === Number(this.mesEnvioSeleccionado));
+    return `${encontrado ? encontrado.nombre : ''} ${this.anioEnvioSeleccionado}`;
   }
 
   // ==========================================

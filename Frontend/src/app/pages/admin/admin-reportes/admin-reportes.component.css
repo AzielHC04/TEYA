@@ -26,30 +26,258 @@
   margin: 0;
 }
 
-.year-selector-box {
+.divider-line {
+  height: 1px;
+  background: #e2e8f0;
+  margin-bottom: 22px;
+}
+
+/* =========================================
+   SELECTOR EJECUTIVO DE MES (TIPO CALENDARIO)
+========================================= */
+.month-picker-wrapper {
+  position: relative;
+  z-index: 20;
+}
+
+.month-stepper {
+  display: inline-flex;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 3px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.stepper-arrow {
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: #f8fafc;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-}
-
-.year-selector-box label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #475569;
-}
-
-.year-selector-box select {
+  justify-content: center;
+  width: 34px;
+  height: 34px;
   border: none;
   background: transparent;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #0f172a;
+  color: #475569;
+  border-radius: 7px;
   cursor: pointer;
-  outline: none;
+  transition: all 0.18s ease;
+}
+
+.stepper-arrow:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.stepper-arrow svg {
+  width: 16px;
+  height: 16px;
+}
+
+.stepper-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border-radius: 7px;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: all 0.18s ease;
+  min-width: 185px;
+  justify-content: center;
+}
+
+.stepper-trigger:hover {
+  color: #10b981;
+}
+
+.cal-icon {
+  width: 16px;
+  height: 16px;
+  color: #10b981;
+  flex-shrink: 0;
+}
+
+.chevron-mini {
+  width: 15px;
+  height: 15px;
+  color: #64748b;
+  transition: transform 0.2s ease;
+}
+
+.chevron-mini.open {
+  transform: rotate(180deg);
+}
+
+/* POPOVER DE MATRIZ 4x3 */
+.month-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 290px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+  animation: fadeSlidePopover 0.18s ease-out;
+}
+
+@keyframes fadeSlidePopover {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.popover-year-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.popover-year-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: 0.04em;
+}
+
+.year-nav-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.year-nav-btn:hover {
+  background: #10b981;
+  color: #ffffff;
+  border-color: #10b981;
+}
+
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.month-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 4px;
+  border-radius: 8px;
+  border: 1px solid #f1f5f9;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.month-cell:hover {
+  border-color: #10b981;
+  background: #ecfdf5;
+}
+
+.month-cell.has-orders {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+.month-cell.selected {
+  background: #10b981;
+  border-color: #10b981;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.28);
+}
+
+.month-short {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #334155;
+}
+
+.month-cell.selected .month-short {
+  color: #ffffff;
+}
+
+.month-count {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.month-cell.selected .month-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.month-empty-dot {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  line-height: 1.2;
+}
+
+.month-cell.selected .month-empty-dot {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.popover-footer {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.btn-all-year {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.btn-all-year:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.btn-all-year.selected {
+  background: #1e293b;
+  color: #ffffff;
+  border-color: #1e293b;
 }
 
 .btn-pdf {
@@ -75,7 +303,7 @@
 }
 
 /* =========================================
-   BARRA DE FILTROS (PERIODO Y MESES)
+   BARRA DE FILTROS (PERIODO EN VENTAS)
 ========================================= */
 .filters-bar {
   display: flex;

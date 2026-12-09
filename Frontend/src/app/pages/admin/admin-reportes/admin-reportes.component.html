@@ -17,16 +17,103 @@
     } @else {
       <div>
         <h2>Pedidos y Guías de Envío ({{ pedidosPorEntregar.length }})</h2>
-        <p>Filtra por mes para revisar los pedidos pendientes y descargar su etiqueta de dirección en PDF.</p>
+        <p>Selecciona un mes del calendario para revisar los pedidos pendientes e imprimir su guía de dirección.</p>
       </div>
 
-      <div class="year-selector-box">
-        <label for="anioEnvio">Año:</label>
-        <select id="anioEnvio" [(ngModel)]="anioEnvioSeleccionado" (change)="cambiarAnioEnvio()">
-          @for (anio of aniosDisponibles; track anio) {
-            <option [value]="anio">{{ anio }}</option>
-          }
-        </select>
+      <!-- SELECTOR EJECUTIVO DE MES TIPO CALENDARIO -->
+      <div class="month-picker-wrapper">
+        <div class="month-stepper">
+          <button
+            type="button"
+            class="stepper-arrow"
+            (click)="navegarMesDelta(-1)"
+            title="Mes anterior"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="stepper-trigger"
+            (click)="toggleSelectorMes()"
+          >
+            <svg class="cal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span class="stepper-label">{{ etiquetaMesActivo }}</span>
+            <svg
+              class="chevron-mini"
+              [class.open]="selectorMesAbierto"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="stepper-arrow"
+            (click)="navegarMesDelta(1)"
+            title="Mes siguiente"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- POPOVER MATRIZ DE 12 MESES -->
+        @if (selectorMesAbierto) {
+          <div class="month-popover">
+            <div class="popover-year-bar">
+              <button type="button" class="year-nav-btn" (click)="cambiarAnioDelta(-1)">
+                &lsaquo;
+              </button>
+              <span class="popover-year-title">{{ anioEnvioSeleccionado }}</span>
+              <button type="button" class="year-nav-btn" (click)="cambiarAnioDelta(1)">
+                &rsaquo;
+              </button>
+            </div>
+
+            <div class="month-grid">
+              @for (m of mesesCalendario; track m.valor) {
+                <button
+                  type="button"
+                  class="month-cell"
+                  [class.selected]="mesEnvioSeleccionado === m.valor"
+                  [class.has-orders]="m.conteoPendientes > 0"
+                  (click)="seleccionarMesEnvio(m.valor)"
+                >
+                  <span class="month-short">{{ m.corto }}</span>
+                  @if (m.conteoPendientes > 0) {
+                    <span class="month-count">{{ m.conteoPendientes }}</span>
+                  } @else {
+                    <span class="month-empty-dot">-</span>
+                  }
+                </button>
+              }
+            </div>
+
+            <div class="popover-footer">
+              <button
+                type="button"
+                class="btn-all-year"
+                [class.selected]="mesEnvioSeleccionado === -1"
+                (click)="seleccionarMesEnvio(-1)"
+              >
+                Ver todo {{ anioEnvioSeleccionado }} ({{ totalPendientesAnio }})
+              </button>
+            </div>
+          </div>
+        }
       </div>
     }
   </div>
@@ -38,7 +125,7 @@
     <div class="alert alert-danger">{{ mensajeError }}</div>
   }
 
-  <!-- BARRA DE FILTROS DIFERENCIADA POR VISTA -->
+  <!-- BARRA DE FILTROS SOLO EN VISTA DE VENTAS -->
   @if (vistaActiva === 'ventas') {
     <div class="filters-bar">
       <div class="pills-group">
@@ -91,19 +178,7 @@
       </div>
     </div>
   } @else {
-    <div class="filters-bar">
-      <div class="pills-group">
-        @for (mes of listaMeses; track mes.valor) {
-          <button
-            class="filter-pill"
-            [class.active]="mesEnvioSeleccionado === mes.valor"
-            (click)="seleccionarMesEnvio(mes.valor)"
-          >
-            {{ mes.nombre }}
-          </button>
-        }
-      </div>
-    </div>
+    <div class="divider-line"></div>
   }
 
   @if (cargando) {
@@ -310,7 +385,7 @@
             } @empty {
               <tr>
                 <td colspan="6" class="empty-msg">
-                  No hay pedidos pendientes de envío en {{ nombreMesSeleccionado }} {{ anioEnvioSeleccionado }}.
+                  No hay pedidos pendientes de envío en {{ etiquetaMesActivo }}.
                 </td>
               </tr>
             }
