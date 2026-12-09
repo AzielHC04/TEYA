@@ -29,7 +29,7 @@ export class ProductService {
     return this.http.post<Product>(this.apiUrl, formData);
   }
 
-  // Excluye los banners promocionales del catálogo e inventario
+  // Obtener todos los productos reales desde NestJS / Supabase (excluye banners del Home)
   getProductos(): Observable<Product[]> {
     return this.http.get<Product[]>(this.apiUrl).pipe(
       map((lista) => (lista || []).filter((p) => p.categoria !== '__BANNER_HOME__'))

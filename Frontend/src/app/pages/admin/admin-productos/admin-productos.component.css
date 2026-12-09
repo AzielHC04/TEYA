@@ -1,57 +1,67 @@
-.admin-products-container {
+/* =========================================================
+   ESTILOS DEL FORMULARIO DE PRODUCTOS
+========================================================= */
+.form-container {
   background: #ffffff;
   padding: 30px;
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  max-width: 920px;
+  margin: 0 auto;
 }
 
-.section-header {
-  margin-bottom: 22px;
-  padding-bottom: 14px;
+.form-header {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
   border-bottom: 1px solid #e2e8f0;
 }
 
-.section-header h2 {
+.form-header h2 {
   font-size: 1.5rem;
   color: #1e293b;
-  margin: 0 0 4px 0;
+  margin: 0 0 6px 0;
 }
 
-.section-header p {
+.form-header p {
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   margin: 0;
 }
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 16px;
+}
+
+.form-group.span-2 {
+  grid-column: span 2;
 }
 
 .form-group label {
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 600;
   color: #334155;
 }
 
-.form-group input,
+.form-group input[type='text'],
+.form-group input[type='number'],
 .form-group select,
 .form-group textarea {
-  padding: 10px 12px;
+  padding: 10px 14px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font-size: 0.92rem;
   color: #1e293b;
   background: #f8fafc;
   transition: border-color 0.2s, background 0.2s;
+  font-family: inherit;
 }
 
 .form-group input:focus,
@@ -62,80 +72,130 @@
   background: #ffffff;
 }
 
-.preview-box {
+.discount-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.sub-discount {
   margin-top: 10px;
-  width: 140px;
-  height: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.final-price-preview {
+  margin: 4px 0 0 0;
+  font-size: 0.85rem;
+  color: #059669;
+}
+
+.flags-group {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #334155;
+  cursor: pointer;
+}
+
+.checkbox-label input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: #10b981;
+  cursor: pointer;
+}
+
+.file-upload-wrapper {
+  padding: 12px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.preview-container {
+  margin-top: 12px;
+}
+
+.img-preview {
+  width: 150px;
+  height: 150px;
+  object-fit: cover;
   border-radius: 10px;
-  overflow: hidden;
   border: 1px solid #e2e8f0;
 }
 
-.preview-box img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.form-actions-row {
+.form-actions {
+  margin-top: 24px;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 12px;
 }
 
-.btn-primary {
+.btn-submit {
   background: #10b981;
   color: #ffffff;
   border: none;
-  padding: 12px 22px;
+  padding: 12px 24px;
   border-radius: 8px;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s ease;
 }
 
-.btn-primary:hover:not(:disabled) {
+.btn-submit:hover:not(:disabled) {
   background: #059669;
 }
 
-.btn-primary:disabled {
+.btn-submit:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.btn-secondary {
-  background: #ffffff;
-  color: #475569;
-  border: 1px solid #cbd5e1;
-  padding: 11px 18px;
+.alert {
+  padding: 11px 15px;
   border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  margin-bottom: 18px;
+  font-size: 0.88rem;
+  font-weight: 500;
 }
 
-.btn-secondary:hover:not(:disabled) {
-  background: #f1f5f9;
-  color: #0f172a;
+.alert-success {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
 }
 
-/* ==========================================
-   ESTILOS DEL GESTOR DE BANNERS
-========================================== */
-.banners-layout {
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
+.alert-danger {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
 }
 
+/* =========================================================
+   ESTILOS DE LA SUB-VISTA DE BANNERS PROMOCIONALES
+========================================================= */
 .banner-upload-card {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   padding: 22px;
+  margin-bottom: 30px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -181,7 +241,7 @@
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid #cbd5e1;
-  margin-bottom: 18px;
+  margin-top: 16px;
   background: #0f172a;
 }
 
@@ -213,6 +273,27 @@
   margin-top: 2px;
 }
 
+.banner-actions-row {
+  flex-wrap: wrap;
+}
+
+.btn-cancel-edit {
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  padding: 11px 18px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-cancel-edit:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
 .banners-active-section h3 {
   font-size: 1.12rem;
   color: #1e293b;
@@ -221,7 +302,7 @@
 
 .banners-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 18px;
 }
 
@@ -231,7 +312,7 @@
   overflow: hidden;
   background: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.2s ease;
 }
 
 .banner-item-card.is-being-edited {
@@ -324,28 +405,21 @@
   color: #ffffff;
 }
 
-.alert {
-  padding: 10px 14px;
-  border-radius: 6px;
-  margin-bottom: 16px;
-  font-size: 0.85rem;
-}
-
-.alert-success {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.alert-danger {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-
-.loading-box,
+.loading-banners,
 .empty-banners {
   text-align: center;
   color: #64748b;
   padding: 28px;
   border: 1px dashed #cbd5e1;
   border-radius: 10px;
+}
+
+@media (max-width: 720px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-group.span-2 {
+    grid-column: span 1;
+  }
 }

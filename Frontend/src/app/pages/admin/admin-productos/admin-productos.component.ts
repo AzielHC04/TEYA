@@ -21,33 +21,35 @@ export class AdminProductosComponent implements OnInit {
 
   vistaActiva: VistaProductos = 'registrar';
 
-  // ==========================================
-  // DATOS PARA REGISTRO DE PRODUCTOS
-  // ==========================================
-  nuevoProducto = {
-    nombre: '',
-    descripcion: '',
-    precio: null as number | null,
-    stock: null as number | null,
-    categoria: ''
-  };
+  // =========================================================
+  // PROPIEDADES ORIGINALES DEL FORMULARIO DE PRODUCTOS
+  // =========================================================
+  nombre: string = '';
+  categoria: string = 'Microorganismos';
+  stock: number | null = null;
+  precio: number | null = null;
 
-  categoriasDisponibles: string[] = [
-    'Biofertilizantes',
-    'Bioestimulantes',
-    'Control Biológico',
-    'Sustratos y Mejoradores',
-    'Inoculantes',
-    'Otros'
-  ];
+  tieneDescuento: boolean = false;
+  porcentajeDescuento: number | null = null;
 
-  imagenSeleccionada: File | null = null;
-  vistaPreviaUrl: string | null = null;
-  guardandoProducto: boolean = false;
+  descripcion: string = '';
+  dosisUso: string = '';
+  composicionGarantizada: string = '';
 
-  // ==========================================
-  // DATOS PARA BANNERS PROMOCIONALES (CREAR Y EDITAR)
-  // ==========================================
+  envioGratis: boolean = false;
+  masComprado: boolean = false;
+  ultimoAgregado: boolean = false;
+
+  archivoSeleccionado: File | null = null;
+  vistaPrevia: string | null = null;
+  cargando: boolean = false;
+
+  mensajeExito: string = '';
+  mensajeError: string = '';
+
+  // =========================================================
+  // PROPIEDADES DE BANNERS PROMOCIONALES (CREAR Y EDITAR)
+  // =========================================================
   banners: BannerPromocional[] = [];
   cargandoBanners: boolean = false;
   guardandoBanner: boolean = false;
@@ -62,9 +64,6 @@ export class AdminProductosComponent implements OnInit {
   bannerImagenFile: File | null = null;
   bannerPreviewUrl: string | null = null;
 
-  mensajeExito: string = '';
-  mensajeError: string = '';
-
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
       this.vistaActiva = params['vista'] === 'banners' ? 'banners' : 'registrar';
@@ -78,76 +77,100 @@ export class AdminProductosComponent implements OnInit {
     });
   }
 
-  // ==========================================
-  // MÉTODOS DE PRODUCTOS
-  // ==========================================
-  onArchivoProductoSeleccionado(event: Event): void {
+  get precioFinal(): number {
+    const base = Number(this.precio || 0);
+    if (!this.tieneDescuento || !this.porcentajeDescuento || this.porcentajeDescuento <= 0) {
+      return base;
+    }
+    const descuento = base * (this.porcentajeDescuento / 100);
+    return Math.max(0, base - descuento);
+  }
+
+  // =========================================================
+  // MÉTODOS ORIGINALES DE REGISTRO DE PRODUCTO
+  // =========================================================
+  onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
-      this.imagenSeleccionada = input.files[0];
+      this.archivoSeleccionado = input.files[0];
       const reader = new FileReader();
       reader.onload = () => {
-        this.vistaPreviaUrl = reader.result as string;
+        this.vistaPrevia = reader.result as string;
       };
-      reader.readAsDataURL(this.imagenSeleccionada);
+      reader.readAsDataURL(this.archivoSeleccionado);
     }
   }
 
-  registrarProducto(): void {
-    if (this.guardandoProducto) return;
+  onSubmit(): void {
+    if (this.cargando) return;
 
-    this.mensajeError = '';
     this.mensajeExito = '';
+    this.mensajeError = '';
 
-    if (
-      !this.nuevoProducto.nombre.trim() ||
-      this.nuevoProducto.precio === null ||
-      this.nuevoProducto.stock === null ||
-      !this.nuevoProducto.categoria
-    ) {
-      this.mensajeError = 'Completa todos los campos obligatorios del producto.';
+    if (!this.nombre.trim() || this.precio === null || this.stock === null) {
+      this.mensajeError = 'Por favor completa los campos obligatorios (*).';
       return;
     }
 
-    this.guardandoProducto = true;
+    this.cargando = true;
 
     const formData = new FormData();
-    formData.append('nombre', this.nuevoProducto.nombre.trim());
-    formData.append('descripcion', this.nuevoProducto.descripcion.trim());
-    formData.append('precio', String(this.nuevoProducto.precio));
-    formData.append('stock', String(this.nuevoProducto.stock));
-    formData.append('categoria', this.nuevoProducto.categoria);
+    formData.append('nombre', this.nombre.trim());
+    formData.append('categoria', this.categoria);
+    formData.append('stock', String(this.stock));
+    formData.append('precio', String(this.tieneDescuento ? this.precioFinal : this.precio));
 
-    if (this.imagenSeleccionada) {
-      formData.append('imagen', this.imagenSeleccionada);
+    if (this.tieneDescuento && this.porcentajeDescuento) {
+      formData.append('precioAnterior', String(this.precio));
+      formData.append('descuento', `${this.porcentajeDescuento}% OFF`);
+    }
+
+    formData.append('descripcion', this.descripcion.trim());
+    formData.append('dosisUso', this.dosisUso.trim());
+    formData.append('composicionGarantizada', this.composicionGarantizada.trim());
+    formData.append('envioGratis', String(this.envioGratis));
+    formData.append('masComprado', String(this.masComprado));
+    formData.append('ultimoAgregado', String(this.ultimoAgregado));
+
+    if (this.archivoSeleccionado) {
+      formData.append('imagen', this.archivoSeleccionado);
     }
 
     this.productService.createProduct(formData).subscribe({
       next: () => {
-        this.guardandoProducto = false;
+        this.cargando = false;
         this.mensajeExito = 'Producto registrado correctamente en el catálogo.';
-        this.nuevoProducto = {
-          nombre: '',
-          descripcion: '',
-          precio: null,
-          stock: null,
-          categoria: ''
-        };
-        this.imagenSeleccionada = null;
-        this.vistaPreviaUrl = null;
+        this.limpiarFormularioProducto();
         setTimeout(() => (this.mensajeExito = ''), 4000);
       },
       error: (err: any) => {
         console.error(err);
-        this.guardandoProducto = false;
-        this.mensajeError = 'Ocurrió un error al guardar el producto.';
+        this.cargando = false;
+        this.mensajeError = 'Ocurrió un error al registrar el producto.';
       }
     });
   }
 
-  // ==========================================
+  private limpiarFormularioProducto(): void {
+    this.nombre = '';
+    this.categoria = 'Microorganismos';
+    this.stock = null;
+    this.precio = null;
+    this.tieneDescuento = false;
+    this.porcentajeDescuento = null;
+    this.descripcion = '';
+    this.dosisUso = '';
+    this.composicionGarantizada = '';
+    this.envioGratis = false;
+    this.masComprado = false;
+    this.ultimoAgregado = false;
+    this.archivoSeleccionado = null;
+    this.vistaPrevia = null;
+  }
+
+  // =========================================================
   // MÉTODOS DE BANNERS PROMOCIONALES (CREAR, EDITAR, ELIMINAR)
-  // ==========================================
+  // =========================================================
   cargarBanners(): void {
     this.cargandoBanners = true;
     this.bannerService.obtenerBanners().subscribe({
