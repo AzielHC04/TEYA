@@ -2,18 +2,43 @@
   <!-- ENCABEZADO -->
   <div class="reports-header">
     <div>
-      <h2>Reportes de Ventas y Rendimiento</h2>
+      <h2>Reportes de Ventas y Guías de Envío</h2>
+      <p>Consulta el rendimiento por periodo, los productos más vendidos y descarga las direcciones para paquetería.</p>
     </div>
 
-    <button
-      class="btn-pdf"
-      (click)="descargarPDF()"
-      [disabled]="cargando || reporteProductos.length === 0"
-    >
-      Descargar Reporte PDF
-    </button>
+    <div class="header-actions">
+      <div class="view-switcher">
+        <button
+          class="view-tab"
+          [class.active]="vistaActiva === 'ventas'"
+          (click)="cambiarVista('ventas')"
+        >
+          Rendimiento y Ventas
+        </button>
+        <button
+          class="view-tab"
+          [class.active]="vistaActiva === 'envios'"
+          (click)="cambiarVista('envios')"
+        >
+          Pedidos por Entregar ({{ pedidosPorEntregar.length }})
+        </button>
+      </div>
+
+      @if (vistaActiva === 'ventas') {
+        <button
+          class="btn-pdf"
+          (click)="descargarPDF()"
+          [disabled]="cargando || reporteProductos.length === 0"
+        >
+          Descargar Reporte PDF
+        </button>
+      }
+    </div>
   </div>
 
+  @if (mensajeExito) {
+    <div class="alert alert-success">{{ mensajeExito }}</div>
+  }
   @if (mensajeError) {
     <div class="alert alert-danger">{{ mensajeError }}</div>
   }
@@ -71,9 +96,11 @@
   </div>
 
   @if (cargando) {
-    <div class="loading">Calculando métricas y generando gráficas...</div>
-  } @else {
-    <!-- TARJETAS DE INDICADORES (KPIs) -->
+    <div class="loading">Cargando información del periodo...</div>
+  } @else if (vistaActiva === 'ventas') {
+    <!-- =====================================
+         VISTA 1: RENDIMIENTO Y VENTAS
+    ====================================== -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <span class="kpi-label">Ingresos Confirmados</span>
@@ -115,9 +142,8 @@
       </div>
     </div>
 
-    <!-- SECCIÓN DE GRÁFICAS VISUALES -->
+    <!-- GRÁFICAS VISUALES -->
     <div class="charts-grid">
-      <!-- Gráfica 1: Ranking de Unidades Vendidas por Producto -->
       <div class="chart-card">
         <div class="chart-header">
           <h3>Demanda por Producto (Unidades Vendidas)</h3>
@@ -144,7 +170,6 @@
         </div>
       </div>
 
-      <!-- Gráfica 2: Participación por Categoría -->
       <div class="chart-card">
         <div class="chart-header">
           <h3>Ventas por Categoría de Bioinsumo</h3>
@@ -172,7 +197,7 @@
       </div>
     </div>
 
-    <!-- TABLA DETALLADA DE RESULTADOS -->
+    <!-- TABLA DETALLADA DE PRODUCTOS -->
     <div class="table-section">
       <h3>Desglose Detallado por Producto</h3>
       <div class="table-responsive">
@@ -213,6 +238,79 @@
             } @empty {
               <tr>
                 <td colspan="7" class="empty-msg">No hay datos de productos disponibles.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    <!-- =====================================
+         VISTA 2: PEDIDOS POR ENTREGAR Y ETIQUETAS PDF
+    ====================================== -->
+    <div class="table-section">
+      <div class="section-top-info">
+        <div>
+          <h3>Pedidos Pagados en Espera de Envío ({{ pedidosPorEntregar.length }})</h3>
+          <p class="section-sub">Descarga la etiqueta de dirección en PDF lista para recortar y adherir a la caja antes de llevarla a paquetería.</p>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Pedido / Fecha</th>
+              <th>Cliente</th>
+              <th>Productos</th>
+              <th>Total Pagado</th>
+              <th>Dirección de Entrega</th>
+              <th>Acciones de Envío</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ped of pedidosPorEntregar; track ped.id) {
+              <tr>
+                <td>
+                  <strong>#{{ ped.id.slice(0, 8).toUpperCase() }}</strong>
+                  <div class="sub-text">{{ ped.fecha | date:'dd/MM/yyyy HH:mm' }}</div>
+                </td>
+                <td>
+                  <strong>{{ ped.clienteNombre }}</strong>
+                  <div class="sub-text">Tel: {{ ped.clienteTelefono }}</div>
+                </td>
+                <td>
+                  <div class="productos-list-cell">{{ ped.resumenProductos }}</div>
+                </td>
+                <td>
+                  <strong>${{ ped.total | number:'1.2-2' }}</strong>
+                  <div><span class="badge-paid">PAGADO</span></div>
+                </td>
+                <td>
+                  @if (ped.tieneDireccion) {
+                    <div class="address-cell">
+                      <strong>{{ ped.calle }}</strong>
+                      <div>Col. {{ ped.colonia }}, C.P. {{ ped.codigoPostal }}</div>
+                      <div class="sub-text">{{ ped.ciudad }}, {{ ped.estado }}</div>
+                    </div>
+                  } @else {
+                    <span class="no-address">Sin dirección guardada</span>
+                  }
+                </td>
+                <td class="actions-cell">
+                  <button class="btn-print-label" (click)="imprimirEtiquetaDireccion(ped)">
+                    Imprimir Dirección PDF
+                  </button>
+                  <button class="btn-delivered" (click)="marcarComoEntregado(ped)">
+                    Marcar Entregado
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-msg">
+                  No hay pedidos pagados pendientes de envío en este periodo.
+                </td>
               </tr>
             }
           </tbody>
