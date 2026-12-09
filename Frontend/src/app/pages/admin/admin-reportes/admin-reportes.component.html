@@ -1,1 +1,224 @@
-<p>admin-reportes works!</p>
+<div class="reports-container">
+  <!-- ENCABEZADO -->
+  <div class="reports-header">
+    <div>
+      <h2>Reportes de Ventas y Rendimiento</h2>
+      <p>Analiza los productos más y menos comprados, ingresos confirmados y rotación por periodo.</p>
+    </div>
+
+    <button
+      class="btn-pdf"
+      (click)="descargarPDF()"
+      [disabled]="cargando || reporteProductos.length === 0"
+    >
+      Descargar Reporte PDF
+    </button>
+  </div>
+
+  @if (mensajeError) {
+    <div class="alert alert-danger">{{ mensajeError }}</div>
+  }
+
+  <!-- BARRA DE FILTROS DE PERIODO -->
+  <div class="filters-bar">
+    <div class="pills-group">
+      <button
+        class="filter-pill"
+        [class.active]="periodoSeleccionado === 'semanal'"
+        (click)="seleccionarPeriodo('semanal')"
+      >
+        Semanal (7 días)
+      </button>
+      <button
+        class="filter-pill"
+        [class.active]="periodoSeleccionado === 'quincenal'"
+        (click)="seleccionarPeriodo('quincenal')"
+      >
+        Quincenal (15 días)
+      </button>
+      <button
+        class="filter-pill"
+        [class.active]="periodoSeleccionado === 'mensual'"
+        (click)="seleccionarPeriodo('mensual')"
+      >
+        Mensual (30 días)
+      </button>
+      <button
+        class="filter-pill"
+        [class.active]="periodoSeleccionado === 'anual'"
+        (click)="seleccionarPeriodo('anual')"
+      >
+        Anual
+      </button>
+      <button
+        class="filter-pill"
+        [class.active]="periodoSeleccionado === 'todo'"
+        (click)="seleccionarPeriodo('todo')"
+      >
+        Histórico Completo
+      </button>
+    </div>
+
+    <div class="date-range-group">
+      <label>
+        Desde:
+        <input type="date" [(ngModel)]="fechaInicio" (change)="aplicarRangoPersonalizado()" />
+      </label>
+      <label>
+        Hasta:
+        <input type="date" [(ngModel)]="fechaFin" (change)="aplicarRangoPersonalizado()" />
+      </label>
+    </div>
+  </div>
+
+  @if (cargando) {
+    <div class="loading">Calculando métricas y generando gráficas...</div>
+  } @else {
+    <!-- TARJETAS DE INDICADORES (KPIs) -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Ingresos Confirmados</span>
+        <strong class="kpi-value">${{ totalIngresos | number:'1.2-2' }}</strong>
+        <span class="kpi-sub">Pedidos pagados ({{ etiquetaPeriodo }})</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-label">Ventas Realizadas</span>
+        <strong class="kpi-value">{{ totalPedidosPagados }} pedidos</strong>
+        <span class="kpi-sub">{{ totalUnidadesVendidas }} unidades vendidas</span>
+      </div>
+
+      <!-- TARJETA DORADA BRILLANTE: PRODUCTO MÁS COMPRADO -->
+      <div class="kpi-card kpi-gold-card">
+        <span class="gold-badge">MÁS COMPRADO</span>
+        @if (productoMasComprado) {
+          <strong class="kpi-gold-name">{{ productoMasComprado.nombre }}</strong>
+          <span class="kpi-sub">
+            {{ productoMasComprado.unidadesVendidas }} uds. vendidas ({{ productoMasComprado.porcentajeVentas }}%)
+          </span>
+        } @else {
+          <strong class="kpi-gold-name">Sin ventas aún</strong>
+          <span class="kpi-sub">No hay pagos registrados en este rango</span>
+        }
+      </div>
+
+      <div class="kpi-card kpi-highlight-low">
+        <span class="kpi-label">Producto Menos Comprado</span>
+        @if (productoMenosComprado) {
+          <strong class="kpi-product">{{ productoMenosComprado.nombre }}</strong>
+          <span class="kpi-sub">
+            {{ productoMenosComprado.unidadesVendidas }} uds. vendidas · {{ productoMenosComprado.categoria }}
+          </span>
+        } @else {
+          <strong class="kpi-product">N/A</strong>
+          <span class="kpi-sub">Sin productos registrados</span>
+        }
+      </div>
+    </div>
+
+    <!-- SECCIÓN DE GRÁFICAS VISUALES -->
+    <div class="charts-grid">
+      <!-- Gráfica 1: Ranking de Unidades Vendidas por Producto -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Demanda por Producto (Unidades Vendidas)</h3>
+          <span class="badge-cat">Ticket Promedio: ${{ ticketPromedio | number:'1.2-2' }}</span>
+        </div>
+
+        <div class="bar-chart-list">
+          @for (prod of reporteProductos; track prod.id) {
+            <div class="bar-row">
+              <div class="bar-info">
+                <span class="bar-name">{{ prod.nombre }}</span>
+                <span class="bar-stats">{{ prod.unidadesVendidas }} uds. (${{ prod.ingresosGenerados | number:'1.0-0' }})</span>
+              </div>
+              <div class="bar-track">
+                <div
+                  class="bar-fill"
+                  [style.width.%]="(prod.unidadesVendidas / maxUnidadesProducto) * 100"
+                ></div>
+              </div>
+            </div>
+          } @empty {
+            <p class="empty-msg">No hay productos registrados para graficar.</p>
+          }
+        </div>
+      </div>
+
+      <!-- Gráfica 2: Participación por Categoría -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Ventas por Categoría de Bioinsumo</h3>
+          <span class="badge-cat">{{ reporteCategorias.length }} categorías</span>
+        </div>
+
+        <div class="bar-chart-list">
+          @for (cat of reporteCategorias; track cat.categoria) {
+            <div class="bar-row">
+              <div class="bar-info">
+                <span class="bar-name">{{ cat.categoria }}</span>
+                <span class="bar-stats">{{ cat.unidades }} uds. ({{ cat.porcentaje }}%)</span>
+              </div>
+              <div class="bar-track">
+                <div
+                  class="bar-fill bar-fill-blue"
+                  [style.width.%]="cat.porcentaje"
+                ></div>
+              </div>
+            </div>
+          } @empty {
+            <p class="empty-msg">Sin categorías registradas.</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLA DETALLADA DE RESULTADOS -->
+    <div class="table-section">
+      <h3>Desglose Detallado por Producto</h3>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Posición</th>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th>Unidades Vendidas</th>
+              <th>Participación</th>
+              <th>Ingresos Generados</th>
+              <th>Stock Restante</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (prod of reporteProductos; track prod.id; let i = $index) {
+              <tr>
+                <td><strong>#{{ i + 1 }}</strong></td>
+                <td><strong>{{ prod.nombre }}</strong></td>
+                <td><span class="badge-cat">{{ prod.categoria }}</span></td>
+                <td>{{ prod.unidadesVendidas }} unidades</td>
+                <td>{{ prod.porcentajeVentas }}%</td>
+                <td><strong>${{ prod.ingresosGenerados | number:'1.2-2' }}</strong></td>
+                <td>
+                  <span
+                    class="stock-badge"
+                    [ngClass]="{
+                      'stock-bajo': prod.porcentajeStock <= 25,
+                      'stock-medio': prod.porcentajeStock > 25 && prod.porcentajeStock <= 60,
+                      'stock-bueno': prod.porcentajeStock > 60
+                    }"
+                  >
+                    {{ prod.porcentajeStock }}%
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="empty-msg">No hay datos de productos disponibles.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
