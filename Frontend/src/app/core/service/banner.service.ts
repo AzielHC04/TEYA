@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, from, switchMap, map } from 'rxjs';
 import { Product } from './product.service';
 
 export interface BannerPromocional {
@@ -36,21 +36,92 @@ export class BannerService {
     );
   }
 
-  crearBanner(datos: {
-    titulo: string;
-    subtitulo: string;
-    orden: number;
-    archivo: File;
-  }): Observable<Product> {
+  private adaptarImagenBanner(
+    archivo: File,
+    anchoObjetivo = 1600,
+    altoObjetivo = 550
+  ): Promise<File> {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const urlTemporal = URL.createObjectURL(archivo);
+
+      img.onload = () => {
+        URL.revokeObjectURL(urlTemporal);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = anchoObjetivo;
+        canvas.height = altoObjetivo;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(archivo);
+          return;
+        }
+
+        const escala = Math.max(anchoObjetivo / img.width, altoObjetivo / img.height);
+        const anchoDibujo = img.width * escala;
+        const altoDibujo = img.height * escala;
+        const offsetX = (anchoObjetivo - anchoDibujo) / 2;
+        const offsetY = (altoObjetivo - altoDibujo) / 2;
+
+        ctx.drawImage(img, offsetX, offsetY, anchoDibujo, altoDibujo);
+
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              resolve(archivo);
+              return;
+            }
+            const nombreLimpio = archivo.name.replace(/\.[^/.]+$/, '') + '.jpg';
+            resolve(new File([blob], nombreLimpio, { type: 'image/jpeg' }));
+          },
+          'image/jpeg',
+          0.88
+        );
+      };
+
+      img.onerror = (err) => {
+        URL.revokeObjectURL(urlTemporal);
+        reject(err);
+      };
+
+      img.src = urlTemporal;
+    });
+  }
+
+  private construirFormDataBanner(
+    datos: { titulo: string; subtitulo: string; orden: number },
+    imagen?: File
+  ): FormData {
     const formData = new FormData();
     formData.append('nombre', datos.titulo.trim() || 'Banner Promocional');
     formData.append('descripcion', datos.subtitulo.trim());
     formData.append('precio', '0');
     formData.append('stock', String(datos.orden || 1));
     formData.append('categoria', BannerService.CATEGORIA_BANNER);
-    formData.append('imagen', datos.archivo);
+    formData.append('envioGratis', 'false');
+    formData.append('masComprado', 'false');
+    formData.append('ultimoAgregado', 'false');
 
-    return this.http.post<Product>(this.API_URL, formData);
+    if (imagen) {
+      formData.append('imagen', imagen);
+    }
+
+    return formData;
+  }
+
+  crearBanner(datos: {
+    titulo: string;
+    subtitulo: string;
+    orden: number;
+    archivo: File;
+  }): Observable<Product> {
+    return from(this.adaptarImagenBanner(datos.archivo)).pipe(
+      switchMap((imagenAdaptada: File) => {
+        const formData = this.construirFormDataBanner(datos, imagenAdaptada);
+        return this.http.post<Product>(this.API_URL, formData);
+      })
+    );
   }
 
   actualizarBanner(
@@ -62,17 +133,16 @@ export class BannerService {
       archivo?: File | null;
     }
   ): Observable<Product> {
-    const formData = new FormData();
-    formData.append('nombre', datos.titulo.trim() || 'Banner Promocional');
-    formData.append('descripcion', datos.subtitulo.trim());
-    formData.append('precio', '0');
-    formData.append('stock', String(datos.orden || 1));
-    formData.append('categoria', BannerService.CATEGORIA_BANNER);
-
     if (datos.archivo) {
-      formData.append('imagen', datos.archivo);
+      return from(this.adaptarImagenBanner(datos.archivo)).pipe(
+        switchMap((imagenAdaptada: File) => {
+          const formData = this.construirFormDataBanner(datos, imagenAdaptada);
+          return this.http.put<Product>(`${this.API_URL}/${id}`, formData);
+        })
+      );
     }
 
+    const formData = this.construirFormDataBanner(datos);
     return this.http.put<Product>(`${this.API_URL}/${id}`, formData);
   }
 
