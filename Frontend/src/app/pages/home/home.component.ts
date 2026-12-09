@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ProductService, Product } from '../../core/service/product.service';
+import { BannerService, BannerPromocional } from '../../core/service/banner.service';
 import { ProductCardComponent } from '../../shared/navbar/product-card/product-card.component';
 
 @Component({
@@ -68,10 +69,12 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   constructor(
     private ngZone: NgZone,
-    private productService: ProductService
+    private productService: ProductService,
+    private bannerService: BannerService
   ) {}
 
   ngOnInit(): void {
+    this.cargarBannersDesdeAPI();
     this.iniciarAutoSlideBanners();
     this.cargarProductosDesdeAPI();
   }
@@ -80,6 +83,24 @@ export class HomeComponent implements OnInit, OnDestroy {
     if (this.autoSlideTimer) clearInterval(this.autoSlideTimer);
     if (this.timerMasComprados) clearInterval(this.timerMasComprados);
     if (this.timerUltimosAgregados) clearInterval(this.timerUltimosAgregados);
+  }
+
+  cargarBannersDesdeAPI(): void {
+    this.bannerService.obtenerBanners().subscribe({
+      next: (banners: BannerPromocional[]) => {
+        const bannersConImagen = (banners || []).filter((b) => !!b.imagenUrl);
+        if (bannersConImagen.length > 0) {
+          this.bannersPromocionales = bannersConImagen.map((b) => ({
+            imagen: b.imagenUrl,
+            titulo: b.titulo,
+            subtitulo: b.subtitulo,
+            bgColor: '#2b5d38'
+          }));
+          this.bannerActual = 0;
+        }
+      },
+      error: (err: any) => console.error('Error al cargar banners en Home:', err)
+    });
   }
 
   cargarProductosDesdeAPI(): void {
@@ -105,10 +126,12 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   siguienteBanner(): void {
+    if (this.bannersPromocionales.length === 0) return;
     this.bannerActual = (this.bannerActual + 1) % this.bannersPromocionales.length;
   }
 
   anteriorBanner(): void {
+    if (this.bannersPromocionales.length === 0) return;
     this.bannerActual = (this.bannerActual - 1 + this.bannersPromocionales.length) % this.bannersPromocionales.length;
   }
 

@@ -22,7 +22,7 @@ export class AdminProductosComponent implements OnInit {
   vistaActiva: VistaProductos = 'registrar';
 
   // =========================================================
-  // PROPIEDADES ORIGINALES DEL FORMULARIO DE PRODUCTOS
+  // PROPIEDADES DEL FORMULARIO DE PRODUCTOS
   // =========================================================
   nombre: string = '';
   categoria: string = 'Microorganismos';
@@ -48,7 +48,7 @@ export class AdminProductosComponent implements OnInit {
   mensajeError: string = '';
 
   // =========================================================
-  // PROPIEDADES DE BANNERS PROMOCIONALES (CREAR Y EDITAR)
+  // PROPIEDADES DE BANNERS PROMOCIONALES
   // =========================================================
   banners: BannerPromocional[] = [];
   cargandoBanners: boolean = false;
@@ -86,9 +86,6 @@ export class AdminProductosComponent implements OnInit {
     return Math.max(0, base - descuento);
   }
 
-  // =========================================================
-  // MÉTODOS ORIGINALES DE REGISTRO DE PRODUCTO
-  // =========================================================
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
@@ -133,7 +130,7 @@ export class AdminProductosComponent implements OnInit {
     formData.append('ultimoAgregado', String(this.ultimoAgregado));
 
     if (this.archivoSeleccionado) {
-      formData.append('imagen', this.archivoSeleccionado);
+      formData.append('file', this.archivoSeleccionado);
     }
 
     this.productService.createProduct(formData).subscribe({
@@ -169,7 +166,7 @@ export class AdminProductosComponent implements OnInit {
   }
 
   // =========================================================
-  // MÉTODOS DE BANNERS PROMOCIONALES (CREAR, EDITAR, ELIMINAR)
+  // MÉTODOS DE BANNERS PROMOCIONALES
   // =========================================================
   cargarBanners(): void {
     this.cargandoBanners = true;
