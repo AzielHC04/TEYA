@@ -20,7 +20,7 @@
           [class.active]="vistaActiva === 'envios'"
           (click)="cambiarVista('envios')"
         >
-          Pedidos ({{ pedidosPorEntregar.length }})
+          Pedidos por Entregar ({{ pedidosPorEntregar.length }})
         </button>
       </div>
 
@@ -105,7 +105,7 @@
       <div class="kpi-card">
         <span class="kpi-label">Ingresos Confirmados</span>
         <strong class="kpi-value">${{ totalIngresos | number:'1.2-2' }}</strong>
-        <span class="kpi-sub">Pedidos pagados ({{ etiquetaPeriodo }})</span>
+        <span class="kpi-sub">Pedidos registrados ({{ etiquetaPeriodo }})</span>
       </div>
 
       <div class="kpi-card">
@@ -124,7 +124,7 @@
           </span>
         } @else {
           <strong class="kpi-gold-name">Sin ventas aún</strong>
-          <span class="kpi-sub">No hay pagos registrados en este rango</span>
+          <span class="kpi-sub">No hay compras registradas en este rango</span>
         }
       </div>
 
@@ -251,7 +251,7 @@
     <div class="table-section">
       <div class="section-top-info">
         <div>
-          <h3>Pedidos Pagados en Espera de Envío ({{ pedidosPorEntregar.length }})</h3>
+          <h3>Pedidos en Espera de Envío ({{ pedidosPorEntregar.length }})</h3>
           <p class="section-sub">Descarga la etiqueta de dirección en PDF lista para recortar y adherir a la caja antes de llevarla a paquetería.</p>
         </div>
       </div>
@@ -263,7 +263,7 @@
               <th>Pedido / Fecha</th>
               <th>Cliente</th>
               <th>Productos</th>
-              <th>Total Pagado</th>
+              <th>Total</th>
               <th>Dirección de Entrega</th>
               <th>Acciones de Envío</th>
             </tr>
@@ -284,7 +284,7 @@
                 </td>
                 <td>
                   <strong>${{ ped.total | number:'1.2-2' }}</strong>
-                  <div><span class="badge-paid">PAGADO</span></div>
+                  <div><span class="badge-paid">POR ENVIAR</span></div>
                 </td>
                 <td>
                   @if (ped.tieneDireccion) {
@@ -309,7 +309,7 @@
             } @empty {
               <tr>
                 <td colspan="6" class="empty-msg">
-                  No hay pedidos pagados pendientes de envío en este periodo.
+                  No hay pedidos pendientes de envío en este periodo.
                 </td>
               </tr>
             }
