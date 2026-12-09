@@ -272,10 +272,9 @@ export class LoginComponent {
         this.usuarioValidado = usuario;
 
         // ADMINISTRADORES
+// BLOQUEAR ADMINISTRADORES EN EL LOGIN PÚBLICO
         if (usuario.role === 'ADMIN') {
-          this.authService.login(usuario);
-          this.password = '';
-          this.router.navigateByUrl('/admin/tablas');
+          this.mensajeError = 'Esta cuenta es administrativa. Ingresa desde el portal de administración.';
           return;
         }
 

@@ -13,7 +13,7 @@ export const adminGuard: CanActivateFn = (route, state) => {
       try {
         const usuario = JSON.parse(usuarioGuardado);
         if (usuario && usuario.role === 'ADMIN') {
-          return true; 
+          return true;
         }
       } catch (e) {
         console.error('Error al parsear el usuario del localStorage', e);
@@ -21,7 +21,6 @@ export const adminGuard: CanActivateFn = (route, state) => {
     }
   }
 
-  router.navigate(['/login']);
+  router.navigate(['/admin/login']);
   return false;
 };
-

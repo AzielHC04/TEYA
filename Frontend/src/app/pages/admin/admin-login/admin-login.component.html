@@ -1,0 +1,59 @@
+<div class="admin-auth-wrapper">
+  <div class="admin-auth-card">
+    <div class="admin-auth-header">
+      <span class="admin-badge">PANEL DE CONTROL</span>
+      <h2>Acceso Administrativo</h2>
+      <p>KABNIA · Gestión Interna</p>
+    </div>
+
+    @if (mensajeError) {
+      <div class="admin-alert-error" role="alert">
+        {{ mensajeError }}
+      </div>
+    }
+
+    <form #adminForm="ngForm" (ngSubmit)="iniciarSesionAdmin()" novalidate>
+      <div class="admin-form-group">
+        <label for="adminEmail">Correo administrativo *</label>
+        <input
+          id="adminEmail"
+          name="adminEmail"
+          type="text"
+          [(ngModel)]="email"
+          required
+          autocomplete="username"
+          placeholder="usuario@admin"
+        />
+      </div>
+
+      <div class="admin-form-group">
+        <label for="adminPassword">Contraseña *</label>
+        <input
+          id="adminPassword"
+          name="adminPassword"
+          type="password"
+          [(ngModel)]="password"
+          required
+          autocomplete="current-password"
+          placeholder="••••••••"
+        />
+      </div>
+
+      <button
+        type="submit"
+        class="btn-admin-submit"
+        [disabled]="cargando || adminForm.invalid"
+      >
+        @if (cargando) {
+          Verificando acceso...
+        } @else {
+          Ingresar al panel
+        }
+      </button>
+    </form>
+
+    <div class="admin-auth-footer">
+      <a routerLink="/">← Volver a la tienda pública</a>
+    </div>
+  </div>
+</div>
