@@ -134,7 +134,7 @@ export class CarritoComponent implements OnInit, OnDestroy {
     }
   }
 
-eliminarItem(item: CartItem): void {
+  eliminarItem(item: CartItem): void {
     this.notificacion.confirmar(
       '¿Eliminar producto?',
       `¿Deseas eliminar "${item.producto.nombre}" de tu carrito?`,
@@ -154,12 +154,12 @@ eliminarItem(item: CartItem): void {
       'Cancelar'
     );
   }
+
   campoInvalido(nombre: string): boolean {
     const campo = this.direccionForm.get(nombre);
     return !!(campo && campo.invalid && (campo.touched || campo.dirty));
   }
 
-  // Pre-llenar correo y nombre si el usuario inició sesión
   cargarDatosUsuarioLogueado(): void {
     const usuarioGuardado = localStorage.getItem('usuario');
     if (!usuarioGuardado) return;
@@ -174,7 +174,6 @@ eliminarItem(item: CartItem): void {
     } catch {}
   }
 
-  // Cargar lista de direcciones guardadas del backend
   cargarDireccionesGuardadas(): void {
     if (!isPlatformBrowser(this.platformId)) return;
 
@@ -201,7 +200,6 @@ eliminarItem(item: CartItem): void {
     });
   }
 
-  // Selección manual en el menú desplegable
   seleccionarDireccionGuardada(event: any): void {
     const direccionId = event.target.value;
     this.direccionSeleccionadaId = direccionId;
@@ -231,7 +229,6 @@ eliminarItem(item: CartItem): void {
     this.direccionGuardada = true;
   }
 
-  // Guardar una nueva dirección introducida en el formulario
   guardarDireccion(): void {
     if (this.direccionForm.invalid) {
       this.direccionForm.markAllAsTouched();
@@ -261,14 +258,21 @@ eliminarItem(item: CartItem): void {
     }
 
     const formValues = this.direccionForm.getRawValue();
+    const calleCompleta = [
+      formValues.calle,
+      formValues.numero && formValues.numero !== 'S/N' ? `#${formValues.numero}` : '',
+      formValues.interior ? `Int. ${formValues.interior}` : '',
+      formValues.referencias ? `(${formValues.referencias})` : ''
+    ].filter(Boolean).join(' ');
+
     const payload = {
       userId,
-      calle: formValues.calle,
+      calle: calleCompleta,
       colonia: formValues.colonia,
       ciudad: formValues.ciudad,
       estado: formValues.estado,
       codigoPostal: formValues.codigoPostal,
-      esPrincipal: false
+      esPrincipal: true
     };
 
     this.http.post('https://teya-d5iz.onrender.com/api/addresses', payload).subscribe({
@@ -331,6 +335,36 @@ eliminarItem(item: CartItem): void {
       return;
     }
 
+    // Si escribió una dirección nueva y aún no estaba guardada en BD, la guardamos primero para que aparezca en su guía de envío
+    if (!this.direccionGuardada && !this.direccionSeleccionadaId && this.direccionForm.valid) {
+      const formValues = this.direccionForm.getRawValue();
+      const calleCompleta = [
+        formValues.calle,
+        formValues.numero && formValues.numero !== 'S/N' ? `#${formValues.numero}` : '',
+        formValues.interior ? `Int. ${formValues.interior}` : '',
+        formValues.referencias ? `(${formValues.referencias})` : ''
+      ].filter(Boolean).join(' ');
+
+      const addressPayload = {
+        userId,
+        calle: calleCompleta,
+        colonia: formValues.colonia,
+        ciudad: formValues.ciudad,
+        estado: formValues.estado,
+        codigoPostal: formValues.codigoPostal,
+        esPrincipal: true
+      };
+
+      this.http.post('https://teya-d5iz.onrender.com/api/addresses', addressPayload).subscribe({
+        next: () => this.enviarOrdenAlServidor(userId),
+        error: () => this.enviarOrdenAlServidor(userId)
+      });
+    } else {
+      this.enviarOrdenAlServidor(userId);
+    }
+  }
+
+  private enviarOrdenAlServidor(userId: string): void {
     const payload = {
       userId: userId,
       items: this.carrito.map(item => ({
@@ -341,19 +375,13 @@ eliminarItem(item: CartItem): void {
       total: this.total
     };
 
-    // Petición al backend NestJS para registrar la orden e iniciar cobro
     this.http.post('https://teya-d5iz.onrender.com/api/orders', payload).subscribe({
       next: (respuesta: any) => {
-        console.log('Respuesta del servidor de órdenes:', respuesta);
-
-        // Limpiar el carrito local
         this.cartService.limpiarCarrito();
 
-        // 1. Redirigir a Clip si existe enlace oficial de pago
         if (respuesta.paymentUrl && typeof respuesta.paymentUrl === 'string' && respuesta.paymentUrl.startsWith('http')) {
           window.location.href = respuesta.paymentUrl;
         } else {
-          // 2. Si no hay redirección externa de Clip, mostrar modal bonito y llevar a /orders
           this.notificacion.mostrarExito(
             '¡Pago realizado con éxito!',
             'Tu pedido ha sido registrado correctamente. Redirigiendo a tus pedidos...',

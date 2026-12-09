@@ -25,7 +25,26 @@ export interface ReporteCategoria {
   porcentaje: number;
 }
 
+export interface PedidoEnvio {
+  id: string;
+  fecha: string;
+  status: string;
+  total: number;
+  clienteNombre: string;
+  clienteEmail: string;
+  clienteTelefono: string;
+  calle: string;
+  colonia: string;
+  ciudad: string;
+  estado: string;
+  codigoPostal: string;
+  tieneDireccion: boolean;
+  resumenProductos: string;
+  itemsLista: { nombre: string; cantidad: number }[];
+}
+
 type PeriodoFiltro = 'semanal' | 'quincenal' | 'mensual' | 'anual' | 'todo' | 'personalizado';
+type VistaActiva = 'ventas' | 'envios';
 
 @Component({
   selector: 'app-admin-reportes',
@@ -40,6 +59,9 @@ export class AdminReportesComponent implements OnInit {
 
   private readonly ORDERS_URL = 'https://teya-d5iz.onrender.com/api/orders';
 
+  // Navegación interna sin crear nuevas rutas
+  vistaActiva: VistaActiva = 'ventas';
+
   // Datos crudos
   ordenes: any[] = [];
   productos: Product[] = [];
@@ -47,6 +69,7 @@ export class AdminReportesComponent implements OnInit {
   // Estado UI
   cargando: boolean = false;
   mensajeError: string = '';
+  mensajeExito: string = '';
 
   // Filtros de periodo
   periodoSeleccionado: PeriodoFiltro = 'mensual';
@@ -62,12 +85,13 @@ export class AdminReportesComponent implements OnInit {
   productoMasComprado: ReporteProducto | null = null;
   productoMenosComprado: ReporteProducto | null = null;
 
-  // Datos procesados para gráficas y tabla
+  // Datos procesados para gráficas, tabla y guías de envío
   reporteProductos: ReporteProducto[] = [];
   reporteCategorias: ReporteCategoria[] = [];
+  pedidosPorEntregar: PedidoEnvio[] = [];
   maxUnidadesProducto: number = 1;
 
-  // Estados que cuentan como compra pagada (aunque aún no se haya enviado)
+  // Estados que cuentan como compra pagada
   private readonly ESTADOS_PAGADOS = [
     'PAID',
     'COMPLETED',
@@ -78,9 +102,19 @@ export class AdminReportesComponent implements OnInit {
     'PROCESANDO'
   ];
 
+  // Estados que ya fueron entregados (salen de la bandeja de envío)
+  private readonly ESTADOS_ENTREGADOS = [
+    'DELIVERED',
+    'ENTREGADO'
+  ];
+
   ngOnInit(): void {
     this.establecerFechasPorPeriodo('mensual');
     this.cargarDatos();
+  }
+
+  cambiarVista(vista: VistaActiva): void {
+    this.vistaActiva = vista;
   }
 
   cargarDatos(): void {
@@ -161,7 +195,7 @@ export class AdminReportesComponent implements OnInit {
   }
 
   procesarReporte(): void {
-    // 1. Filtrar órdenes pagadas (excluye PENDING y CANCELLED)
+    // 1. Filtrar órdenes pagadas dentro del rango seleccionado
     const ordenesPagadas = this.ordenes.filter((orden) => {
       const estado = (orden.status || '').toUpperCase();
       if (!this.ESTADOS_PAGADOS.includes(estado)) {
@@ -187,14 +221,50 @@ export class AdminReportesComponent implements OnInit {
       return true;
     });
 
-    // 2. Calcular KPIs generales
+    // 2. Armar lista de pedidos pagados pendientes de entrega (para etiquetas de envío)
+    this.pedidosPorEntregar = ordenesPagadas
+      .filter((ord) => !this.ESTADOS_ENTREGADOS.includes((ord.status || '').toUpperCase()))
+      .map((ord) => {
+        const u = ord.user || {};
+        const direcciones: any[] = Array.isArray(u.direcciones) ? u.direcciones : [];
+        const dir =
+          direcciones.find((d: any) => d.esPrincipal) ||
+          direcciones[direcciones.length - 1] ||
+          null;
+
+        const items = Array.isArray(ord.items) ? ord.items : [];
+        const itemsLista: { nombre: string; cantidad: number }[] = items.map((it: any) => ({
+          nombre: it.product?.nombre || 'Producto',
+          cantidad: Number(it.quantity || 1)
+        }));
+
+        return {
+          id: ord.id,
+          fecha: ord.createdAt,
+          status: (ord.status || 'PAID').toUpperCase(),
+          total: Number(ord.total || 0),
+          clienteNombre: [u.name, u.apellidos].filter(Boolean).join(' ') || 'Cliente',
+          clienteEmail: u.email || '',
+          clienteTelefono: u.telefono || 'Sin teléfono registrado',
+          calle: dir?.calle || '',
+          colonia: dir?.colonia || '',
+          ciudad: dir?.ciudad || '',
+          estado: dir?.estado || '',
+          codigoPostal: dir?.codigoPostal || '',
+          tieneDireccion: !!dir,
+          resumenProductos: itemsLista.map((item) => `${item.cantidad}x ${item.nombre}`).join(', '),
+          itemsLista
+        };
+      });
+
+    // 3. Calcular KPIs generales
     this.totalPedidosPagados = ordenesPagadas.length;
     this.totalIngresos = ordenesPagadas.reduce(
       (acc, ord) => acc + Number(ord.total || 0),
       0
     );
 
-    // 3. Inicializar mapa con todos los productos del catálogo (para detectar también los menos comprados / 0 ventas)
+    // 4. Inicializar mapa con todos los productos del catálogo
     const mapaProductos = new Map<string, ReporteProducto>();
 
     for (const prod of this.productos) {
@@ -220,7 +290,7 @@ export class AdminReportesComponent implements OnInit {
       });
     }
 
-    // 4. Acumular items de cada pedido pagado
+    // 5. Acumular items de cada pedido pagado
     let unidadesTotales = 0;
 
     for (const orden of ordenesPagadas) {
@@ -256,7 +326,7 @@ export class AdminReportesComponent implements OnInit {
         ? this.totalIngresos / this.totalPedidosPagados
         : 0;
 
-    // 5. Ordenar productos de mayor a menor venta
+    // 6. Ordenar productos de mayor a menor venta
     const listaProductos = Array.from(mapaProductos.values()).sort(
       (a, b) => b.unidadesVendidas - a.unidadesVendidas || b.ingresosGenerados - a.ingresosGenerados
     );
@@ -274,7 +344,6 @@ export class AdminReportesComponent implements OnInit {
         ? listaProductos[0].unidadesVendidas
         : 1;
 
-    // Producto más comprado (si hay al menos 1 venta) y menos comprado
     this.productoMasComprado =
       listaProductos.length > 0 && listaProductos[0].unidadesVendidas > 0
         ? listaProductos[0]
@@ -285,7 +354,7 @@ export class AdminReportesComponent implements OnInit {
         ? listaProductos[listaProductos.length - 1]
         : null;
 
-    // 6. Agrupar ventas por Categoría
+    // 7. Agrupar ventas por Categoría
     const mapaCategorias = new Map<string, { unidades: number; ingresos: number }>();
 
     for (const p of listaProductos) {
@@ -325,6 +394,137 @@ export class AdminReportesComponent implements OnInit {
     }
   }
 
+  // IMPRIMIR / DESCARGAR ETIQUETA DE DIRECCIÓN EN PDF PARA RECORTAR Y PEGAR EN CAJA
+  imprimirEtiquetaDireccion(pedido: PedidoEnvio): void {
+    const doc = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'letter'
+    });
+
+    const x = 18;
+    const y = 20;
+    const ancho = 174;
+    const alto = 118;
+
+    // Guía de recorte punteada
+    doc.setDrawColor(100, 116, 139);
+    doc.setLineDashPattern([3, 2], 0);
+    doc.setLineWidth(0.5);
+    doc.rect(x, y, ancho, alto);
+    doc.setLineDashPattern([], 0);
+
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('RECORTAR POR LA LÍNEA PUNTEADA Y ADHERIR AL PAQUETE', x + 4, y - 3);
+
+    // Barra superior de marca
+    doc.setFillColor(16, 185, 129);
+    doc.rect(x, y, ancho, 16, 'F');
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text('KABNIA · ETIQUETA DE ENVÍO', x + 6, y + 10.5);
+
+    doc.setFontSize(10);
+    doc.text(`PEDIDO #${pedido.id.slice(0, 8).toUpperCase()}`, x + ancho - 6, y + 10.5, { align: 'right' });
+
+    // Bloque Remitente
+    doc.setTextColor(71, 85, 105);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.text('REMITENTE:', x + 6, y + 24);
+
+    doc.setFont('helvetica', 'normal');
+    doc.text('Biofábrica TEYA / KABNIA · Mérida, Yucatán, México', x + 28, y + 24);
+
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.4);
+    doc.line(x + 6, y + 28, x + ancho - 6, y + 28);
+
+    // Bloque Destinatario
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.text('DESTINATARIO (ENTREGAR A):', x + 6, y + 36);
+
+    doc.setFontSize(15);
+    doc.text(pedido.clienteNombre.toUpperCase(), x + 6, y + 45);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10.5);
+    doc.setTextColor(51, 65, 85);
+    doc.text(`Teléfono de contacto: ${pedido.clienteTelefono}`, x + 6, y + 52);
+
+    if (pedido.tieneDireccion) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11.5);
+      doc.setTextColor(15, 23, 42);
+
+      const lineaCalle = doc.splitTextToSize(`Dirección: ${pedido.calle}`, ancho - 12);
+      doc.text(lineaCalle, x + 6, y + 61);
+
+      const offsetCalle = (lineaCalle.length - 1) * 5;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(11);
+      doc.text(`Colonia: ${pedido.colonia}`, x + 6, y + 69 + offsetCalle);
+      doc.text(
+        `${pedido.ciudad}, ${pedido.estado}   |   C.P. ${pedido.codigoPostal}`,
+        x + 6,
+        y + 76 + offsetCalle
+      );
+    } else {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(185, 28, 28);
+      doc.text('Dirección pendiente de captura por el cliente.', x + 6, y + 63);
+    }
+
+    // Caja inferior con resumen del paquete
+    doc.setFillColor(248, 250, 252);
+    doc.rect(x + 6, y + alto - 24, ancho - 12, 18, 'F');
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(x + 6, y + alto - 24, ancho - 12, 18);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text('CONTENIDO DEL PAQUETE:', x + 10, y + alto - 17);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(15, 23, 42);
+    const contenido = doc.splitTextToSize(
+      `${pedido.resumenProductos}   |   Total pagado: $${pedido.total.toFixed(2)} MXN`,
+      ancho - 20
+    );
+    doc.text(contenido, x + 10, y + alto - 11);
+
+    const nombreLimpio = pedido.clienteNombre.replace(/\s+/g, '_');
+    doc.save(`Guia_Envio_${nombreLimpio}_${pedido.id.slice(0, 6)}.pdf`);
+  }
+
+  marcarComoEntregado(pedido: PedidoEnvio): void {
+    if (!confirm(`¿Confirmas que el pedido de ${pedido.clienteNombre} ya fue enviado o entregado?`)) {
+      return;
+    }
+
+    this.http.patch(`${this.ORDERS_URL}/${pedido.id}/status`, { status: 'DELIVERED' }).subscribe({
+      next: () => {
+        this.mensajeExito = `Pedido #${pedido.id.slice(0, 8)} marcado como entregado.`;
+        this.cargarDatos();
+        setTimeout(() => (this.mensajeExito = ''), 4000);
+      },
+      error: (err) => {
+        console.error(err);
+        this.mensajeError = 'No se pudo actualizar el estado del pedido.';
+        setTimeout(() => (this.mensajeError = ''), 4000);
+      }
+    });
+  }
+
   descargarPDF(): void {
     const doc = new jsPDF();
     const fechaGeneracion = new Date().toLocaleDateString('es-MX', {
@@ -333,8 +533,7 @@ export class AdminReportesComponent implements OnInit {
       day: 'numeric'
     });
 
-    // Encabezado corporativo KABNIA
-    doc.setFillColor(16, 185, 129); // Verde #10b981 del panel admin
+    doc.setFillColor(16, 185, 129);
     doc.rect(0, 0, 210, 28, 'F');
 
     doc.setTextColor(255, 255, 255);
@@ -346,7 +545,6 @@ export class AdminReportesComponent implements OnInit {
     doc.setFont('helvetica', 'normal');
     doc.text(`Periodo: ${this.etiquetaPeriodo}   |   Generado: ${fechaGeneracion}`, 14, 21);
 
-    // Bloque de Resumen Ejecutivo (KPIs)
     doc.setTextColor(30, 41, 59);
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
@@ -366,7 +564,6 @@ export class AdminReportesComponent implements OnInit {
       styles: { fontSize: 10, halign: 'center' }
     });
 
-    // Destacados: Más comprado y Menos comprado
     const yDestacados = (doc as any).lastAutoTable.finalY + 8;
     autoTable(doc, {
       startY: yDestacados,
@@ -390,7 +587,6 @@ export class AdminReportesComponent implements OnInit {
       styles: { fontSize: 9.5 }
     });
 
-    // Tabla detallada por producto
     const yTabla = (doc as any).lastAutoTable.finalY + 10;
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
