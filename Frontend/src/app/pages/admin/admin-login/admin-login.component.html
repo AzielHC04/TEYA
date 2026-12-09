@@ -16,6 +16,7 @@
       <div class="admin-form-group">
         <label for="adminEmail">Correo administrativo *</label>
         <input
+          #emailInput
           id="adminEmail"
           name="adminEmail"
           type="text"
@@ -29,6 +30,7 @@
       <div class="admin-form-group">
         <label for="adminPassword">Contraseña *</label>
         <input
+          #passInput
           id="adminPassword"
           name="adminPassword"
           type="password"
@@ -45,7 +47,7 @@
         [disabled]="cargando"
       >
         @if (cargando) {
-          Verificando acceso...
+          Conectando con el servidor...
         } @else {
           Ingresar al panel
         }
