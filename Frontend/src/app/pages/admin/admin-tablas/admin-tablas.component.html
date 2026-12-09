@@ -81,8 +81,8 @@
                 <strong>${{ prod.precio }}</strong>
               </td>
               <td>
-                <span [ngClass]="{'low-stock': prod.stock < 5, 'good-stock': prod.stock >= 5}">
-                  {{ prod.stock }} unidades
+                <span class="stock-badge" [ngClass]="obtenerClaseStock(prod)">
+                  {{ calcularPorcentajeStock(prod) }}%
                 </span>
               </td>
               <td class="actions-cell">
@@ -137,6 +137,12 @@
             <input type="number" [(ngModel)]="editStock" min="0" />
           </div>
 
+          <!-- Stock Inicial -->
+          <div class="form-group">
+            <label>Stock Inicial (100%) *</label>
+            <input type="number" [(ngModel)]="editStockInicial" min="1" />
+          </div>
+
           <!-- Precio -->
           <div class="form-group">
             <label>Precio Regular ($) *</label>
@@ -144,7 +150,7 @@
           </div>
 
           <!-- Descuento -->
-          <div class="form-group discount-box">
+          <div class="form-group discount-box span-2">
             <label class="checkbox-label">
               <input type="checkbox" [(ngModel)]="editTieneDescuento" />
               <span>¿Aplicar Descuento?</span>
@@ -209,7 +215,7 @@
 
       <div class="modal-footer">
         <button class="btn-cancel" (click)="cerrarModal()">Cancelar</button>
-        <button class="btn-save" (click)="guardarCambiosProducto()"> Guardar Cambios</button>
+        <button class="btn-save" (click)="guardarCambiosProducto()">Guardar Cambios</button>
       </div>
     </div>
   </div>

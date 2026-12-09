@@ -36,6 +36,7 @@ export class AdminTablasComponent implements OnInit {
   editPorcentajeDescuento: number = 0;
 
   editStock: number = 0;
+  editStockInicial: number = 0;
   editEnvioGratis: boolean = false;
   editMasComprado: boolean = false;
   editUltimoAgregado: boolean = false;
@@ -62,6 +63,20 @@ export class AdminTablasComponent implements OnInit {
         this.mensajeError = 'Error al cargar el inventario.';
       }
     });
+  }
+
+  calcularPorcentajeStock(prod: any): number {
+    const inicial = prod.stockInicial && prod.stockInicial > 0 ? prod.stockInicial : prod.stock;
+    if (!inicial || inicial <= 0) return 0;
+    const porcentaje = Math.round((prod.stock / inicial) * 100);
+    return Math.min(100, Math.max(0, porcentaje));
+  }
+
+  obtenerClaseStock(prod: any): string {
+    const porcentaje = this.calcularPorcentajeStock(prod);
+    if (porcentaje <= 25) return 'stock-bajo';
+    if (porcentaje <= 60) return 'stock-medio';
+    return 'stock-bueno';
   }
 
   private normalizarTexto(texto: string): string {
@@ -115,6 +130,7 @@ export class AdminTablasComponent implements OnInit {
     }
 
     this.editStock = producto.stock;
+    this.editStockInicial = producto.stockInicial || producto.stock;
     this.editEnvioGratis = producto.envioGratis;
     this.editMasComprado = producto.masComprado;
     this.editUltimoAgregado = producto.ultimoAgregado;
@@ -162,6 +178,7 @@ export class AdminTablasComponent implements OnInit {
     }
 
     formData.append('stock', this.editStock.toString());
+    formData.append('stockInicial', this.editStockInicial.toString());
     formData.append('envioGratis', this.editEnvioGratis.toString());
     formData.append('masComprado', this.editMasComprado.toString());
     formData.append('ultimoAgregado', this.editUltimoAgregado.toString());

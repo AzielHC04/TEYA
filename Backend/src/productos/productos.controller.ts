@@ -44,6 +44,8 @@ export class ProductosController {
       urlImagen = (resCloudinary as any).secure_url;
     }
 
+    const stockIngresado = parseInt(body.stock, 10) || 0;
+
     const productoData = {
       nombre: body.nombre,
       categoria: body.categoria,
@@ -55,7 +57,8 @@ export class ProductosController {
       descuento: body.descuento || null,
       envioGratis: body.envioGratis === 'true' || body.envioGratis === true,
       imagen: urlImagen,
-      stock: parseInt(body.stock, 10),
+      stock: stockIngresado,
+      stockInicial: stockIngresado,
       masComprado: body.masComprado === 'true' || body.masComprado === true,
       ultimoAgregado: body.ultimoAgregado === 'true' || body.ultimoAgregado === true,
     };
@@ -71,6 +74,17 @@ export class ProductosController {
     @UploadedFile() file: Express.Multer.File,
     @Body() body: any,
   ) {
+    const productoActual: any = await this.productosService.findOne(id);
+    const nuevoStock = parseInt(body.stock, 10) || 0;
+
+    let nuevoStockInicial = body.stockInicial
+      ? parseInt(body.stockInicial, 10)
+      : (productoActual?.stockInicial || nuevoStock);
+
+    if (nuevoStock > nuevoStockInicial) {
+      nuevoStockInicial = nuevoStock;
+    }
+
     let updateData: any = {
       nombre: body.nombre,
       categoria: body.categoria,
@@ -81,7 +95,8 @@ export class ProductosController {
       precioAnterior: body.precioAnterior ? parseFloat(body.precioAnterior) : null,
       descuento: body.descuento || null,
       envioGratis: body.envioGratis === 'true' || body.envioGratis === true,
-      stock: parseInt(body.stock, 10),
+      stock: nuevoStock,
+      stockInicial: nuevoStockInicial,
       masComprado: body.masComprado === 'true' || body.masComprado === true,
       ultimoAgregado: body.ultimoAgregado === 'true' || body.ultimoAgregado === true,
     };
