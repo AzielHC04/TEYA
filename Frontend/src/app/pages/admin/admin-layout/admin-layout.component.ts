@@ -1,7 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterOutlet, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterOutlet, RouterLinkActive, NavigationEnd } from '@angular/router';
 import { AuthService } from '../../../core/service/auth.service';
+import { filter } from 'rxjs/operators';
 
 @Component({
   selector: 'app-admin-layout',
@@ -10,8 +11,34 @@ import { AuthService } from '../../../core/service/auth.service';
   templateUrl: './admin-layout.component.html',
   styleUrls: ['./admin-layout.component.css']
 })
-export class AdminLayoutComponent {
+export class AdminLayoutComponent implements OnInit {
   public authService = inject(AuthService);
+  private router = inject(Router);
+
+  reportesDesplegado: boolean = false;
+  vistaActualReportes: string = 'ventas';
+
+  ngOnInit(): void {
+    this.sincronizarEstadoMenu(this.router.url);
+
+    this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe((event) => {
+        this.sincronizarEstadoMenu(event.urlAfterRedirects);
+      });
+  }
+
+  private sincronizarEstadoMenu(url: string): void {
+    if (url.includes('/admin/reportes')) {
+      this.reportesDesplegado = true;
+      this.vistaActualReportes = url.includes('vista=envios') ? 'envios' : 'ventas';
+    }
+  }
+
+  alClicEnReportes(): void {
+    this.reportesDesplegado = true;
+    this.vistaActualReportes = 'ventas';
+  }
 
   obtenerIniciales(nombre?: string): string {
     if (!nombre) return 'AD';

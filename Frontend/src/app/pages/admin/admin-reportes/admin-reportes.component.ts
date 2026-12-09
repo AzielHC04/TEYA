@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { ActivatedRoute } from '@angular/router';
 import { ProductService, Product } from '../../../core/service/product.service';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -56,27 +57,23 @@ type VistaActiva = 'ventas' | 'envios';
 export class AdminReportesComponent implements OnInit {
   private http = inject(HttpClient);
   private productService = inject(ProductService);
+  private route = inject(ActivatedRoute);
 
   private readonly ORDERS_URL = 'https://teya-d5iz.onrender.com/api/orders';
 
-  // Navegación interna sin crear nuevas rutas
   vistaActiva: VistaActiva = 'ventas';
 
-  // Datos crudos
   ordenes: any[] = [];
   productos: Product[] = [];
 
-  // Estado UI
   cargando: boolean = false;
   mensajeError: string = '';
   mensajeExito: string = '';
 
-  // Filtros de periodo
   periodoSeleccionado: PeriodoFiltro = 'mensual';
   fechaInicio: string = '';
   fechaFin: string = '';
 
-  // KPIs calculados
   totalIngresos: number = 0;
   totalPedidosPagados: number = 0;
   totalUnidadesVendidas: number = 0;
@@ -85,30 +82,35 @@ export class AdminReportesComponent implements OnInit {
   productoMasComprado: ReporteProducto | null = null;
   productoMenosComprado: ReporteProducto | null = null;
 
-  // Datos procesados para gráficas, tabla y guías de envío
   reporteProductos: ReporteProducto[] = [];
   reporteCategorias: ReporteCategoria[] = [];
   pedidosPorEntregar: PedidoEnvio[] = [];
   maxUnidadesProducto: number = 1;
 
-  // Estados que cuentan como compra pagada
-  private readonly ESTADOS_PAGADOS = [
+  // Incluye PENDING porque al regresar de Clip el pedido queda registrado con ese estado inicial en BD
+  private readonly ESTADOS_VALIDOS = [
+    'PENDING',
     'PAID',
     'COMPLETED',
     'SHIPPED',
     'DELIVERED',
     'ENVIADO',
     'ENTREGADO',
-    'PROCESANDO'
+    'PROCESANDO',
+    'PENDIENTE',
+    'PENDIENTE DE ENVÍO'
   ];
 
-  // Estados que ya fueron entregados (salen de la bandeja de envío)
   private readonly ESTADOS_ENTREGADOS = [
     'DELIVERED',
     'ENTREGADO'
   ];
 
   ngOnInit(): void {
+    this.route.queryParams.subscribe((params) => {
+      this.vistaActiva = params['vista'] === 'envios' ? 'envios' : 'ventas';
+    });
+
     this.establecerFechasPorPeriodo('mensual');
     this.cargarDatos();
   }
@@ -195,10 +197,9 @@ export class AdminReportesComponent implements OnInit {
   }
 
   procesarReporte(): void {
-    // 1. Filtrar órdenes pagadas dentro del rango seleccionado
     const ordenesPagadas = this.ordenes.filter((orden) => {
-      const estado = (orden.status || '').toUpperCase();
-      if (!this.ESTADOS_PAGADOS.includes(estado)) {
+      const estado = (orden.status || '').toUpperCase().trim();
+      if (!this.ESTADOS_VALIDOS.includes(estado)) {
         return false;
       }
 
@@ -214,16 +215,17 @@ export class AdminReportesComponent implements OnInit {
       }
 
       if (this.fechaFin) {
+        // Margen de +1 día para cubrir diferencia horaria UTC del servidor en Render
         const fin = new Date(`${this.fechaFin}T23:59:59`);
+        fin.setDate(fin.getDate() + 1);
         if (fechaOrden > fin) return false;
       }
 
       return true;
     });
 
-    // 2. Armar lista de pedidos pagados pendientes de entrega (para etiquetas de envío)
     this.pedidosPorEntregar = ordenesPagadas
-      .filter((ord) => !this.ESTADOS_ENTREGADOS.includes((ord.status || '').toUpperCase()))
+      .filter((ord) => !this.ESTADOS_ENTREGADOS.includes((ord.status || '').toUpperCase().trim()))
       .map((ord) => {
         const u = ord.user || {};
         const direcciones: any[] = Array.isArray(u.direcciones) ? u.direcciones : [];
@@ -257,14 +259,12 @@ export class AdminReportesComponent implements OnInit {
         };
       });
 
-    // 3. Calcular KPIs generales
     this.totalPedidosPagados = ordenesPagadas.length;
     this.totalIngresos = ordenesPagadas.reduce(
       (acc, ord) => acc + Number(ord.total || 0),
       0
     );
 
-    // 4. Inicializar mapa con todos los productos del catálogo
     const mapaProductos = new Map<string, ReporteProducto>();
 
     for (const prod of this.productos) {
@@ -290,7 +290,6 @@ export class AdminReportesComponent implements OnInit {
       });
     }
 
-    // 5. Acumular items de cada pedido pagado
     let unidadesTotales = 0;
 
     for (const orden of ordenesPagadas) {
@@ -326,7 +325,6 @@ export class AdminReportesComponent implements OnInit {
         ? this.totalIngresos / this.totalPedidosPagados
         : 0;
 
-    // 6. Ordenar productos de mayor a menor venta
     const listaProductos = Array.from(mapaProductos.values()).sort(
       (a, b) => b.unidadesVendidas - a.unidadesVendidas || b.ingresosGenerados - a.ingresosGenerados
     );
@@ -354,7 +352,6 @@ export class AdminReportesComponent implements OnInit {
         ? listaProductos[listaProductos.length - 1]
         : null;
 
-    // 7. Agrupar ventas por Categoría
     const mapaCategorias = new Map<string, { unidades: number; ingresos: number }>();
 
     for (const p of listaProductos) {
@@ -394,7 +391,6 @@ export class AdminReportesComponent implements OnInit {
     }
   }
 
-  // IMPRIMIR / DESCARGAR ETIQUETA DE DIRECCIÓN EN PDF PARA RECORTAR Y PEGAR EN CAJA
   imprimirEtiquetaDireccion(pedido: PedidoEnvio): void {
     const doc = new jsPDF({
       orientation: 'portrait',
@@ -407,7 +403,6 @@ export class AdminReportesComponent implements OnInit {
     const ancho = 174;
     const alto = 118;
 
-    // Guía de recorte punteada
     doc.setDrawColor(100, 116, 139);
     doc.setLineDashPattern([3, 2], 0);
     doc.setLineWidth(0.5);
@@ -418,7 +413,6 @@ export class AdminReportesComponent implements OnInit {
     doc.setTextColor(100, 116, 139);
     doc.text('RECORTAR POR LA LÍNEA PUNTEADA Y ADHERIR AL PAQUETE', x + 4, y - 3);
 
-    // Barra superior de marca
     doc.setFillColor(16, 185, 129);
     doc.rect(x, y, ancho, 16, 'F');
 
@@ -430,7 +424,6 @@ export class AdminReportesComponent implements OnInit {
     doc.setFontSize(10);
     doc.text(`PEDIDO #${pedido.id.slice(0, 8).toUpperCase()}`, x + ancho - 6, y + 10.5, { align: 'right' });
 
-    // Bloque Remitente
     doc.setTextColor(71, 85, 105);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
@@ -443,7 +436,6 @@ export class AdminReportesComponent implements OnInit {
     doc.setLineWidth(0.4);
     doc.line(x + 6, y + 28, x + ancho - 6, y + 28);
 
-    // Bloque Destinatario
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
@@ -482,7 +474,6 @@ export class AdminReportesComponent implements OnInit {
       doc.text('Dirección pendiente de captura por el cliente.', x + 6, y + 63);
     }
 
-    // Caja inferior con resumen del paquete
     doc.setFillColor(248, 250, 252);
     doc.rect(x + 6, y + alto - 24, ancho - 12, 18, 'F');
     doc.setDrawColor(203, 213, 225);

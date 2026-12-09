@@ -31,17 +31,53 @@
 
     <nav class="sidebar-menu">
       <a routerLink="/admin/productos" routerLinkActive="active" class="menu-item">
-        <span class="icon">📦</span> Registrar Producto
+        <span class="icon"></span> Registrar Producto
       </a>
       <a routerLink="/admin/tablas" routerLinkActive="active" class="menu-item">
-        <span class="icon">📋</span> Inventario / Tablas
+        <span class="icon"></span> Inventario / Tablas
       </a>
       <a routerLink="/admin/users" routerLinkActive="active" class="menu-item">
-        <span class="icon">👥</span> Usuarios
+        <span class="icon"></span> Usuarios
       </a>
-      <a routerLink="/admin/reportes" routerLinkActive="active" class="menu-item">
-        <span class="icon">📊</span> Reportes
-      </a>
+
+      <!-- BLOQUE REPORTES CON SUBMENÚ DESPLEGABLE -->
+      <div class="menu-group">
+        <a
+          routerLink="/admin/reportes"
+          [queryParams]="{ vista: 'ventas' }"
+          (click)="alClicEnReportes()"
+          [class.active]="reportesDesplegado && vistaActualReportes === 'ventas'"
+          class="menu-item menu-item-parent"
+        >
+          <span class="menu-label-group">
+            <span class="icon"></span> Reportes
+          </span>
+          <svg
+            class="chevron-icon"
+            [class.rotated]="reportesDesplegado"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </a>
+
+        @if (reportesDesplegado) {
+          <div class="submenu-container">
+            <a
+              routerLink="/admin/reportes"
+              [queryParams]="{ vista: 'envios' }"
+              [class.active]="vistaActualReportes === 'envios'"
+              class="submenu-item"
+            >
+              <span class="submenu-dot"></span>
+              <span>Pedidos y envíos</span>
+            </a>
+          </div>
+        }
+      </div>
     </nav>
 
     <div class="sidebar-footer">
@@ -59,7 +95,7 @@
     <header class="topbar">
       <h3>Panel de Control</h3>
 
-      <!-- PÍLDORA DE USUARIO EN LA BARRA SUPERIOR (CLICKEABLE A MI PERFIL) -->
+      <!-- PÍLDORA DE USUARIO EN LA BARRA SUPERIOR -->
       <a routerLink="/miperfil" class="topbar-user-pill" title="Ir a Mi Perfil para cambiar foto">
         @if (authService.usuarioActual()?.fotoUrl) {
           <img 

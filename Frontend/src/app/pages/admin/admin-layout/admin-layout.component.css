@@ -127,6 +127,88 @@
   font-weight: 600;
 }
 
+/* Grupo desplegable de Reportes */
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menu-item-parent {
+  justify-content: space-between;
+}
+
+.menu-label-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.chevron-icon {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.22s ease;
+  opacity: 0.8;
+}
+
+.chevron-icon.rotated {
+  transform: rotate(180deg);
+}
+
+.submenu-container {
+  display: flex;
+  flex-direction: column;
+  padding-left: 18px;
+  margin-top: 2px;
+  animation: slideDownSub 0.2s ease-out;
+}
+
+@keyframes slideDownSub {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.submenu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  color: #94a3b8;
+  text-decoration: none;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  border-left: 2px solid rgba(148, 163, 184, 0.25);
+  transition: all 0.2s ease;
+}
+
+.submenu-item:hover {
+  background-color: rgba(51, 65, 85, 0.7);
+  color: #f8fafc;
+  border-left-color: #10b981;
+}
+
+.submenu-item.active {
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  font-weight: 600;
+  border-left-color: #10b981;
+}
+
+.submenu-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
 /* Botón Volver a la Tienda */
 .sidebar-footer {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -267,6 +349,14 @@
     white-space: nowrap;
     padding: 8px 14px;
     font-size: 0.85rem;
+  }
+
+  .submenu-container {
+    padding-left: 0;
+  }
+
+  .submenu-item {
+    white-space: nowrap;
   }
 
   .sidebar-footer {
