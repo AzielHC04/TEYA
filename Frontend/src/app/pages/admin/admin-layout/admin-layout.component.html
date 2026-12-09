@@ -42,16 +42,24 @@
           <span class="menu-label-group">
             <span class="icon"></span> Registrar Producto
           </span>
-          <svg
-            class="chevron-icon"
-            [class.rotated]="productosDesplegado"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
+          <button
+            type="button"
+            class="chevron-btn"
+            (click)="toggleSubmenuProductos($event)"
+            [attr.aria-expanded]="productosDesplegado"
+            title="Mostrar u ocultar submenú"
           >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+            <svg
+              class="chevron-icon"
+              [class.rotated]="productosDesplegado"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
         </a>
 
         @if (productosDesplegado) {
@@ -88,16 +96,24 @@
           <span class="menu-label-group">
             <span class="icon"></span> Reportes
           </span>
-          <svg
-            class="chevron-icon"
-            [class.rotated]="reportesDesplegado"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
+          <button
+            type="button"
+            class="chevron-btn"
+            (click)="toggleSubmenuReportes($event)"
+            [attr.aria-expanded]="reportesDesplegado"
+            title="Mostrar u ocultar submenú"
           >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+            <svg
+              class="chevron-icon"
+              [class.rotated]="reportesDesplegado"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
         </a>
 
         @if (reportesDesplegado) {

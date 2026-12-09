@@ -48,9 +48,21 @@ export class AdminLayoutComponent implements OnInit {
     this.vistaActualProductos = 'registrar';
   }
 
+  toggleSubmenuProductos(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.productosDesplegado = !this.productosDesplegado;
+  }
+
   alClicEnReportes(): void {
     this.reportesDesplegado = true;
     this.vistaActualReportes = 'ventas';
+  }
+
+  toggleSubmenuReportes(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.reportesDesplegado = !this.reportesDesplegado;
   }
 
   obtenerIniciales(nombre?: string): string {
