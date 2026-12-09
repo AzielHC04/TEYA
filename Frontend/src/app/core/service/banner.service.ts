@@ -104,7 +104,7 @@ export class BannerService {
     formData.append('ultimoAgregado', 'false');
 
     if (imagen) {
-      formData.append('imagen', imagen);
+      formData.append('file', imagen);
     }
 
     return formData;
