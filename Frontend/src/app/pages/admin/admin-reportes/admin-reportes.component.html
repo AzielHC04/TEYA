@@ -17,7 +17,16 @@
     } @else {
       <div>
         <h2>Pedidos y Guías de Envío ({{ pedidosPorEntregar.length }})</h2>
-        <p>Descarga la etiqueta de dirección en PDF lista para recortar y adherir a la caja antes de llevarla a paquetería.</p>
+        <p>Filtra por mes para revisar los pedidos pendientes y descargar su etiqueta de dirección en PDF.</p>
+      </div>
+
+      <div class="year-selector-box">
+        <label for="anioEnvio">Año:</label>
+        <select id="anioEnvio" [(ngModel)]="anioEnvioSeleccionado" (change)="cambiarAnioEnvio()">
+          @for (anio of aniosDisponibles; track anio) {
+            <option [value]="anio">{{ anio }}</option>
+          }
+        </select>
       </div>
     }
   </div>
@@ -29,60 +38,76 @@
     <div class="alert alert-danger">{{ mensajeError }}</div>
   }
 
-  <!-- BARRA DE FILTROS DE PERIODO -->
-  <div class="filters-bar">
-    <div class="pills-group">
-      <button
-        class="filter-pill"
-        [class.active]="periodoSeleccionado === 'semanal'"
-        (click)="seleccionarPeriodo('semanal')"
-      >
-        Semanal (7 días)
-      </button>
-      <button
-        class="filter-pill"
-        [class.active]="periodoSeleccionado === 'quincenal'"
-        (click)="seleccionarPeriodo('quincenal')"
-      >
-        Quincenal (15 días)
-      </button>
-      <button
-        class="filter-pill"
-        [class.active]="periodoSeleccionado === 'mensual'"
-        (click)="seleccionarPeriodo('mensual')"
-      >
-        Mensual (30 días)
-      </button>
-      <button
-        class="filter-pill"
-        [class.active]="periodoSeleccionado === 'anual'"
-        (click)="seleccionarPeriodo('anual')"
-      >
-        Anual
-      </button>
-      <button
-        class="filter-pill"
-        [class.active]="periodoSeleccionado === 'todo'"
-        (click)="seleccionarPeriodo('todo')"
-      >
-        Histórico Completo
-      </button>
-    </div>
+  <!-- BARRA DE FILTROS DIFERENCIADA POR VISTA -->
+  @if (vistaActiva === 'ventas') {
+    <div class="filters-bar">
+      <div class="pills-group">
+        <button
+          class="filter-pill"
+          [class.active]="periodoSeleccionado === 'semanal'"
+          (click)="seleccionarPeriodo('semanal')"
+        >
+          Semanal (7 días)
+        </button>
+        <button
+          class="filter-pill"
+          [class.active]="periodoSeleccionado === 'quincenal'"
+          (click)="seleccionarPeriodo('quincenal')"
+        >
+          Quincenal (15 días)
+        </button>
+        <button
+          class="filter-pill"
+          [class.active]="periodoSeleccionado === 'mensual'"
+          (click)="seleccionarPeriodo('mensual')"
+        >
+          Mensual (30 días)
+        </button>
+        <button
+          class="filter-pill"
+          [class.active]="periodoSeleccionado === 'anual'"
+          (click)="seleccionarPeriodo('anual')"
+        >
+          Anual
+        </button>
+        <button
+          class="filter-pill"
+          [class.active]="periodoSeleccionado === 'todo'"
+          (click)="seleccionarPeriodo('todo')"
+        >
+          Histórico Completo
+        </button>
+      </div>
 
-    <div class="date-range-group">
-      <label>
-        Desde:
-        <input type="date" [(ngModel)]="fechaInicio" (change)="aplicarRangoPersonalizado()" />
-      </label>
-      <label>
-        Hasta:
-        <input type="date" [(ngModel)]="fechaFin" (change)="aplicarRangoPersonalizado()" />
-      </label>
+      <div class="date-range-group">
+        <label>
+          Desde:
+          <input type="date" [(ngModel)]="fechaInicio" (change)="aplicarRangoPersonalizado()" />
+        </label>
+        <label>
+          Hasta:
+          <input type="date" [(ngModel)]="fechaFin" (change)="aplicarRangoPersonalizado()" />
+        </label>
+      </div>
     </div>
-  </div>
+  } @else {
+    <div class="filters-bar">
+      <div class="pills-group">
+        @for (mes of listaMeses; track mes.valor) {
+          <button
+            class="filter-pill"
+            [class.active]="mesEnvioSeleccionado === mes.valor"
+            (click)="seleccionarMesEnvio(mes.valor)"
+          >
+            {{ mes.nombre }}
+          </button>
+        }
+      </div>
+    </div>
+  }
 
   @if (cargando) {
-    <div class="loading">Cargando información del periodo...</div>
+    <div class="loading">Cargando información...</div>
   } @else if (vistaActiva === 'ventas') {
     <!-- =====================================
          VISTA 1: RENDIMIENTO Y VENTAS
@@ -232,7 +257,7 @@
     </div>
   } @else {
     <!-- =====================================
-         VISTA 2: PEDIDOS POR ENTREGAR Y ETIQUETAS PDF
+         VISTA 2: PEDIDOS POR ENTREGAR FILTRADOS POR MES
     ====================================== -->
     <div class="table-section">
       <div class="table-responsive">
@@ -285,7 +310,7 @@
             } @empty {
               <tr>
                 <td colspan="6" class="empty-msg">
-                  No hay pedidos pendientes de envío en este periodo.
+                  No hay pedidos pendientes de envío en {{ nombreMesSeleccionado }} {{ anioEnvioSeleccionado }}.
                 </td>
               </tr>
             }

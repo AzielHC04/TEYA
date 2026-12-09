@@ -26,41 +26,30 @@
   margin: 0;
 }
 
-.header-actions {
+.year-selector-box {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.view-switcher {
-  display: inline-flex;
-  background: #f1f5f9;
-  padding: 4px;
+  gap: 8px;
+  background: #f8fafc;
+  padding: 6px 12px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
 }
 
-.view-tab {
-  background: transparent;
-  border: none;
-  padding: 8px 14px;
-  border-radius: 6px;
+.year-selector-box label {
   font-size: 0.85rem;
   font-weight: 600;
   color: #475569;
-  cursor: pointer;
-  transition: all 0.2s ease;
 }
 
-.view-tab:hover {
+.year-selector-box select {
+  border: none;
+  background: transparent;
+  font-size: 0.88rem;
+  font-weight: 700;
   color: #0f172a;
-}
-
-.view-tab.active {
-  background: #ffffff;
-  color: #10b981;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  outline: none;
 }
 
 .btn-pdf {
@@ -86,7 +75,7 @@
 }
 
 /* =========================================
-   BARRA DE FILTROS POR PERIODO
+   BARRA DE FILTROS (PERIODO Y MESES)
 ========================================= */
 .filters-bar {
   display: flex;
@@ -330,20 +319,10 @@
 /* =========================================
    TABLAS Y PEDIDOS POR ENTREGAR
 ========================================= */
-.section-top-info {
-  margin-bottom: 16px;
-}
-
 .table-section h3 {
   font-size: 1.1rem;
   color: #1e293b;
-  margin: 0 0 4px 0;
-}
-
-.section-sub {
-  font-size: 0.85rem;
-  color: #64748b;
-  margin: 0;
+  margin: 0 0 14px 0;
 }
 
 .table-responsive {

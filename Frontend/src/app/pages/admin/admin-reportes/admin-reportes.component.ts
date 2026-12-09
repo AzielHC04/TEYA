@@ -70,10 +70,33 @@ export class AdminReportesComponent implements OnInit {
   mensajeError: string = '';
   mensajeExito: string = '';
 
+  // Filtros para la vista de Reportes de Ventas
   periodoSeleccionado: PeriodoFiltro = 'mensual';
   fechaInicio: string = '';
   fechaFin: string = '';
 
+  // Filtros por mes para la vista de Pedidos y Envíos (-1 = Todos los meses)
+  mesEnvioSeleccionado: number = new Date().getMonth();
+  anioEnvioSeleccionado: number = new Date().getFullYear();
+  aniosDisponibles: number[] = [];
+
+  readonly listaMeses = [
+    { valor: -1, nombre: 'Todos' },
+    { valor: 0, nombre: 'Enero' },
+    { valor: 1, nombre: 'Febrero' },
+    { valor: 2, nombre: 'Marzo' },
+    { valor: 3, nombre: 'Abril' },
+    { valor: 4, nombre: 'Mayo' },
+    { valor: 5, nombre: 'Junio' },
+    { valor: 6, nombre: 'Julio' },
+    { valor: 7, nombre: 'Agosto' },
+    { valor: 8, nombre: 'Septiembre' },
+    { valor: 9, nombre: 'Octubre' },
+    { valor: 10, nombre: 'Noviembre' },
+    { valor: 11, nombre: 'Diciembre' }
+  ];
+
+  // KPIs calculados
   totalIngresos: number = 0;
   totalPedidosPagados: number = 0;
   totalUnidadesVendidas: number = 0;
@@ -106,16 +129,15 @@ export class AdminReportesComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    const anioActual = new Date().getFullYear();
+    this.aniosDisponibles = [anioActual - 1, anioActual, anioActual + 1];
+
     this.route.queryParams.subscribe((params) => {
       this.vistaActiva = params['vista'] === 'envios' ? 'envios' : 'ventas';
     });
 
     this.establecerFechasPorPeriodo('mensual');
     this.cargarDatos();
-  }
-
-  cambiarVista(vista: VistaActiva): void {
-    this.vistaActiva = vista;
   }
 
   cargarDatos(): void {
@@ -130,6 +152,7 @@ export class AdminReportesComponent implements OnInit {
           next: (orders) => {
             this.ordenes = orders || [];
             this.procesarReporte();
+            this.procesarPedidosEnvio();
             this.cargando = false;
           },
           error: (err) => {
@@ -147,6 +170,79 @@ export class AdminReportesComponent implements OnInit {
     });
   }
 
+  // ==========================================
+  // FILTRO POR MES PARA PEDIDOS Y ENVÍOS
+  // ==========================================
+  seleccionarMesEnvio(mes: number): void {
+    this.mesEnvioSeleccionado = mes;
+    this.procesarPedidosEnvio();
+  }
+
+  cambiarAnioEnvio(): void {
+    this.procesarPedidosEnvio();
+  }
+
+  procesarPedidosEnvio(): void {
+    const anioFiltro = Number(this.anioEnvioSeleccionado);
+    const mesFiltro = Number(this.mesEnvioSeleccionado);
+
+    this.pedidosPorEntregar = this.ordenes
+      .filter((ord) => {
+        const estado = (ord.status || '').toUpperCase().trim();
+        if (!this.ESTADOS_VALIDOS.includes(estado)) return false;
+        if (this.ESTADOS_ENTREGADOS.includes(estado)) return false;
+
+        const fechaOrden = new Date(ord.createdAt);
+        if (isNaN(fechaOrden.getTime())) return false;
+
+        if (fechaOrden.getFullYear() !== anioFiltro) return false;
+        if (mesFiltro !== -1 && fechaOrden.getMonth() !== mesFiltro) return false;
+
+        return true;
+      })
+      .map((ord) => {
+        const u = ord.user || {};
+        const direcciones: any[] = Array.isArray(u.direcciones) ? u.direcciones : [];
+        const dir =
+          direcciones.find((d: any) => d.esPrincipal) ||
+          direcciones[direcciones.length - 1] ||
+          null;
+
+        const items = Array.isArray(ord.items) ? ord.items : [];
+        const itemsLista: { nombre: string; cantidad: number }[] = items.map((it: any) => ({
+          nombre: it.product?.nombre || 'Producto',
+          cantidad: Number(it.quantity || 1)
+        }));
+
+        return {
+          id: ord.id,
+          fecha: ord.createdAt,
+          status: (ord.status || 'PAID').toUpperCase(),
+          total: Number(ord.total || 0),
+          clienteNombre: [u.name, u.apellidos].filter(Boolean).join(' ') || 'Cliente',
+          clienteEmail: u.email || '',
+          clienteTelefono: u.telefono || 'Sin teléfono registrado',
+          calle: dir?.calle || '',
+          colonia: dir?.colonia || '',
+          ciudad: dir?.ciudad || '',
+          estado: dir?.estado || '',
+          codigoPostal: dir?.codigoPostal || '',
+          tieneDireccion: !!dir,
+          resumenProductos: itemsLista.map((item) => `${item.cantidad}x ${item.nombre}`).join(', '),
+          itemsLista
+        };
+      })
+      .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+  }
+
+  get nombreMesSeleccionado(): string {
+    const encontrado = this.listaMeses.find((m) => m.valor === Number(this.mesEnvioSeleccionado));
+    return encontrado ? encontrado.nombre : 'Todos';
+  }
+
+  // ==========================================
+  // FILTRO POR PERIODO PARA REPORTES DE VENTAS
+  // ==========================================
   seleccionarPeriodo(periodo: PeriodoFiltro): void {
     this.periodoSeleccionado = periodo;
     if (periodo !== 'personalizado') {
@@ -221,41 +317,6 @@ export class AdminReportesComponent implements OnInit {
 
       return true;
     });
-
-    this.pedidosPorEntregar = ordenesPagadas
-      .filter((ord) => !this.ESTADOS_ENTREGADOS.includes((ord.status || '').toUpperCase().trim()))
-      .map((ord) => {
-        const u = ord.user || {};
-        const direcciones: any[] = Array.isArray(u.direcciones) ? u.direcciones : [];
-        const dir =
-          direcciones.find((d: any) => d.esPrincipal) ||
-          direcciones[direcciones.length - 1] ||
-          null;
-
-        const items = Array.isArray(ord.items) ? ord.items : [];
-        const itemsLista: { nombre: string; cantidad: number }[] = items.map((it: any) => ({
-          nombre: it.product?.nombre || 'Producto',
-          cantidad: Number(it.quantity || 1)
-        }));
-
-        return {
-          id: ord.id,
-          fecha: ord.createdAt,
-          status: (ord.status || 'PAID').toUpperCase(),
-          total: Number(ord.total || 0),
-          clienteNombre: [u.name, u.apellidos].filter(Boolean).join(' ') || 'Cliente',
-          clienteEmail: u.email || '',
-          clienteTelefono: u.telefono || 'Sin teléfono registrado',
-          calle: dir?.calle || '',
-          colonia: dir?.colonia || '',
-          ciudad: dir?.ciudad || '',
-          estado: dir?.estado || '',
-          codigoPostal: dir?.codigoPostal || '',
-          tieneDireccion: !!dir,
-          resumenProductos: itemsLista.map((item) => `${item.cantidad}x ${item.nombre}`).join(', '),
-          itemsLista
-        };
-      });
 
     this.totalPedidosPagados = ordenesPagadas.length;
     this.totalIngresos = ordenesPagadas.reduce(
