@@ -20,17 +20,26 @@ export class BannerService {
   public static readonly CATEGORIA_BANNER = '__BANNER_HOME__';
 
   obtenerBanners(): Observable<BannerPromocional[]> {
-    return this.http.get<Product[]>(this.API_URL).pipe(
+    // Parámetro ?t= evita caché HTTP/CDN para que todos los usuarios vean cambios al instante
+    const urlSinCache = `${this.API_URL}?t=${Date.now()}`;
+
+    return this.http.get<Product[]>(urlSinCache).pipe(
       map((items) =>
         (items || [])
           .filter((item) => item.categoria === BannerService.CATEGORIA_BANNER)
-          .map((item) => ({
-            id: item.id,
-            titulo: item.nombre || 'Promoción KABNIA',
-            subtitulo: item.descripcion || '',
-            imagenUrl: item.imagen || '',
-            orden: Number(item.stock ?? 1)
-          }))
+          .map((item) => {
+            const urlBase = item.imagen || '';
+            const separador = urlBase.includes('?') ? '&' : '?';
+            const urlFresca = urlBase ? `${urlBase}${separador}v=${item.id}` : '';
+
+            return {
+              id: item.id,
+              titulo: item.nombre || 'Promoción KABNIA',
+              subtitulo: item.descripcion || '',
+              imagenUrl: urlFresca,
+              orden: Number(item.stock ?? 1)
+            };
+          })
           .sort((a, b) => a.orden - b.orden)
       )
     );
@@ -72,7 +81,7 @@ export class BannerService {
               resolve(archivo);
               return;
             }
-            const nombreLimpio = archivo.name.replace(/\.[^/.]+$/, '') + '.jpg';
+            const nombreLimpio = `${archivo.name.replace(/\.[^/.]+$/, '')}_${Date.now()}.jpg`;
             resolve(new File([blob], nombreLimpio, { type: 'image/jpeg' }));
           },
           'image/jpeg',
@@ -133,12 +142,18 @@ export class BannerService {
       archivo?: File | null;
     }
   ): Observable<Product> {
+    // Si se sube una imagen nueva, se crea el registro actualizado en Cloudinary y se elimina el anterior
+    // para garantizar una URL nueva visible para todos los usuarios sin caché ni depender de FileInterceptor en PUT.
     if (datos.archivo) {
-      return from(this.adaptarImagenBanner(datos.archivo)).pipe(
-        switchMap((imagenAdaptada: File) => {
-          const formData = this.construirFormDataBanner(datos, imagenAdaptada);
-          return this.http.put<Product>(`${this.API_URL}/${id}`, formData);
-        })
+      return this.crearBanner({
+        titulo: datos.titulo,
+        subtitulo: datos.subtitulo,
+        orden: datos.orden,
+        archivo: datos.archivo
+      }).pipe(
+        switchMap((nuevoBanner) =>
+          this.eliminarBanner(id).pipe(map(() => nuevoBanner))
+        )
       );
     }
 
