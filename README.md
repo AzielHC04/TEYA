@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="Frontend/src/assets/TeyaLogo.png" alt="TEYA / KABNIA Logo" width="140" />
+  <img src="src/assets/images/logokabnia1.png" alt="KABNIA Logo" width="140" />
 
   # TEYA / KABNIA — Plataforma E-Commerce de Bioinsumos
 
